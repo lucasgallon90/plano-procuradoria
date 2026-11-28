@@ -1,4 +1,4 @@
-/* Plano Procuradoria — app local, sem servidor. Progresso no aparelho. */
+/* Prumo — app local, sem servidor. Progresso no aparelho. */
 (function () {
   "use strict";
 
@@ -373,7 +373,7 @@
   };
 
   const BACKLOG = [
-    { s: "done", w: "Hoje", t: "Sugestões da usuária", d: "Formulário em Novidades: cada sugestão vai por e-mail e é analisada todo dia pelo Plano Procuradoria, que passa as viáveis para o Engenheiro da Plataforma." },
+    { s: "done", w: "Hoje", t: "Sugestões da usuária", d: "Formulário em Novidades: cada sugestão vai por e-mail e é analisada todo dia pelo assistente de estudos, que passa as viáveis para o Engenheiro da Plataforma." },
     { s: "done", w: "Hoje", t: "Cronograma completo até 25/01", d: "59 dias, 214 blocos, 8 simulados de domingo e 3 marcos de revisão de 15 dias, montados a partir do conteúdo programático do edital." },
     { s: "done", w: "Hoje", t: "Menu lateral recolhível", d: "No desktop recolhe para ícones; no celular abre como gaveta. O estado fica salvo." },
     { s: "done", w: "Hoje", t: "Progresso e caderno de erros", d: "Tudo salvo no aparelho: blocos concluídos, anotações do dia, erros por disciplina e motivo." },
@@ -425,7 +425,7 @@
       S.sugestoes.push(item);
       save();
       const body =
-        "Sugestão para a plataforma Plano Procuradoria\n\n" +
+        "Sugestão para a plataforma Prumo\n\n" +
         "Título: " + item.titulo + "\n" +
         "Tipo: " + item.tipo + "\n" +
         "Data: " + br(item.data) + "\n\n" +
@@ -503,7 +503,7 @@
       "Blocos concluídos: " + done + " de " + total + "\n" +
       "Erros registrados hoje: " + errs + "\n" +
       (S.notes[isoStr] ? "\nAnotação: " + S.notes[isoStr] + "\n" : "") +
-      "\nEnviado pela plataforma Plano Procuradoria.";
+      "\nEnviado pela plataforma Prumo.";
     location.href = "mailto:lucasgallon90@gmail.com?subject=" + encodeURIComponent("CHECKIN " + isoStr) + "&body=" + encodeURIComponent(body);
   }
 

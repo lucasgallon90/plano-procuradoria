@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1b2d">
-<title>Plano Procuradoria · FUNDATEC 1108</title>
-<meta name="description" content="Plano de estudos diário para o concurso de Procurador de Caxias do Sul (FUNDATEC 1108), com simulados e revisão espaçada.">
+<title>Prumo · estudos para concursos</title>
+<meta name="description" content="Prumo: plataforma de estudos para concursos, com plano diário, simulados e revisão espaçada.">
 <style>
 :root{
   --bg:#f5f7fa; --surface:#ffffff; --surface-2:#eef2f7; --ink:#0f1b2d; --ink-2:#46586f;
@@ -286,10 +286,10 @@ textarea{min-height:88px;resize:vertical}
 
   <aside class="sidebar" id="sidebar" aria-label="Menu principal">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">PP</div>
+      <div class="brand-mark" aria-hidden="true">P</div>
       <div class="brand-text">
-        <strong>Plano Procuradoria</strong>
-        <span>FUNDATEC 1108</span>
+        <strong>Prumo</strong>
+        <span>concursos · FUNDATEC 1108</span>
       </div>
     </div>
 
@@ -377,7 +377,7 @@ window.PLANO = {"meta":{"titulo":"Plano Procuradoria","sub":"FUNDATEC 1108 · Ca
 
 </script>
 <script>
-/* Plano Procuradoria — app local, sem servidor. Progresso no aparelho. */
+/* Prumo — app local, sem servidor. Progresso no aparelho. */
 (function () {
   "use strict";
 
@@ -752,7 +752,7 @@ window.PLANO = {"meta":{"titulo":"Plano Procuradoria","sub":"FUNDATEC 1108 · Ca
   };
 
   const BACKLOG = [
-    { s: "done", w: "Hoje", t: "Sugestões da usuária", d: "Formulário em Novidades: cada sugestão vai por e-mail e é analisada todo dia pelo Plano Procuradoria, que passa as viáveis para o Engenheiro da Plataforma." },
+    { s: "done", w: "Hoje", t: "Sugestões da usuária", d: "Formulário em Novidades: cada sugestão vai por e-mail e é analisada todo dia pelo assistente de estudos, que passa as viáveis para o Engenheiro da Plataforma." },
     { s: "done", w: "Hoje", t: "Cronograma completo até 25/01", d: "59 dias, 214 blocos, 8 simulados de domingo e 3 marcos de revisão de 15 dias, montados a partir do conteúdo programático do edital." },
     { s: "done", w: "Hoje", t: "Menu lateral recolhível", d: "No desktop recolhe para ícones; no celular abre como gaveta. O estado fica salvo." },
     { s: "done", w: "Hoje", t: "Progresso e caderno de erros", d: "Tudo salvo no aparelho: blocos concluídos, anotações do dia, erros por disciplina e motivo." },
@@ -804,7 +804,7 @@ window.PLANO = {"meta":{"titulo":"Plano Procuradoria","sub":"FUNDATEC 1108 · Ca
       S.sugestoes.push(item);
       save();
       const body =
-        "Sugestão para a plataforma Plano Procuradoria\n\n" +
+        "Sugestão para a plataforma Prumo\n\n" +
         "Título: " + item.titulo + "\n" +
         "Tipo: " + item.tipo + "\n" +
         "Data: " + br(item.data) + "\n\n" +
@@ -882,7 +882,7 @@ window.PLANO = {"meta":{"titulo":"Plano Procuradoria","sub":"FUNDATEC 1108 · Ca
       "Blocos concluídos: " + done + " de " + total + "\n" +
       "Erros registrados hoje: " + errs + "\n" +
       (S.notes[isoStr] ? "\nAnotação: " + S.notes[isoStr] + "\n" : "") +
-      "\nEnviado pela plataforma Plano Procuradoria.";
+      "\nEnviado pela plataforma Prumo.";
     location.href = "mailto:lucasgallon90@gmail.com?subject=" + encodeURIComponent("CHECKIN " + isoStr) + "&body=" + encodeURIComponent(body);
   }
 
