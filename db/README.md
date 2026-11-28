@@ -46,7 +46,7 @@ Cada arquivo novo em `db/migrations/` roda uma vez, em transação, na ordem do 
 - Destino: **Vercel Blob privado** (`BLOB_STORE_ID`, autenticação OIDC; sem token estático no projeto), caminho `backups/AAAA-MM-DD-<kind>.json.gz`.
 - Cada arquivo tem uma linha em `backups` (`bytes`, `sha256`, `location`, `restored_at`). A retenção apaga o objeto e a linha.
 - **Teste de restauração**: no primeiro domingo do mês (ou com `?restore=1`, protegido pelo `CRON_SECRET`), o job cria um schema descartável no Neon, recria as tabelas, insere o dump, compara as contagens, apaga o schema e grava `restored_at`.
-- Teste de produção em 28/11/2026: 11.133 B, SHA-256 `611ead78…`, restauração `ok` no schema `restore_test_fc26b1048e41`; o dump inclui as tabelas de aula e as tentativas.
+- Teste de produção em 28/11/2026: 24.391 B, SHA-256 `72ae1ef7…`, restauração `ok` no schema `restore_test_36fb753d396a`; o dump inclui aulas, questões, tentativas, breakdown e finished_at do simulado.
 - Teste com `pg_dump` nativo: ver `db/manual/` (diário 3.229 B, semanal 3.435 B, retenção e restauração conferidas no PostgreSQL 16.2).
 
 ### Por que o backup automático não usa `pg_dump`
