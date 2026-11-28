@@ -58,6 +58,30 @@ create table if not exists users (
   id uuid primary key, email text not null, password_hash text not null,
   created_at timestamptz not null, updated_at timestamptz not null
 );
+create table if not exists lessons (
+  id uuid primary key, date date not null, module_slug text not null, title text not null,
+  discipline text not null, jurisprudence jsonb not null, position int not null,
+  created_at timestamptz not null, updated_at timestamptz not null
+);
+create table if not exists lesson_sections (
+  id uuid primary key, lesson_id uuid not null references lessons(id), position int not null,
+  heading text not null, body text not null, example text, law text, trap text, active boolean not null,
+  created_at timestamptz not null, updated_at timestamptz not null
+);
+create table if not exists lesson_questions (
+  id uuid primary key, date date not null, number int not null, discipline text not null,
+  stem text not null, alternatives jsonb not null, answer_index int not null, explanation text not null,
+  law text, active boolean not null, created_at timestamptz not null, updated_at timestamptz not null
+);
+create table if not exists question_attempts (
+  id uuid primary key, user_id uuid not null references users(id), question_id uuid not null references lesson_questions(id),
+  attempts int not null, last_choice int not null, last_correct boolean not null, history jsonb not null,
+  created_at timestamptz not null, updated_at timestamptz not null
+);
+create table if not exists lesson_progress (
+  user_id uuid not null references users(id), date date not null, sections_read jsonb not null,
+  completed_at timestamptz, updated_at timestamptz not null, primary key (user_id, date)
+);
 create table if not exists sessions (
   id uuid primary key, user_id uuid not null references users(id), token_hash text not null,
   expires_at timestamptz not null, created_at timestamptz not null
@@ -80,7 +104,10 @@ create table if not exists day_progress (
 );
 `;
 
-const TABLES = ["users", "sessions", "study_sessions", "wrong_answers", "day_progress"];
+const TABLES = [
+  "users", "lessons", "lesson_sections", "lesson_questions", "question_attempts",
+  "lesson_progress", "sessions", "study_sessions", "wrong_answers", "day_progress",
+];
 
 const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
 await client.connect();
@@ -94,7 +121,9 @@ try {
   await client.query(DDL);
 
   if (replace) {
-    await client.query(`truncate public.users, public.sessions, public.study_sessions, public.wrong_answers, public.day_progress cascade`);
+    await client.query(`truncate public.users, public.lessons, public.lesson_sections, public.lesson_questions,
+      public.question_attempts, public.lesson_progress, public.sessions, public.study_sessions,
+      public.wrong_answers, public.day_progress cascade`);
   }
 
   for (const table of TABLES) {

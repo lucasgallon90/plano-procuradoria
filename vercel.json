@@ -4,13 +4,29 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "Cache-Control", "value": "private, no-store" }
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
       ]
     }
   ],
-  "crons": [{ "path": "/api/cron/backup", "schedule": "0 6 * * *" }],
+  "crons": [
+    {
+      "path": "/api/cron/backup",
+      "schedule": "0 6 * * *"
+    }
+  ],
   "functions": {
-    "api/cron/backup.js": { "maxDuration": 60 }
+    "api/cron/backup.js": {
+      "maxDuration": 60
+    },
+    "api/app.js": {
+      "maxDuration": 60
+    }
   }
 }

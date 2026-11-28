@@ -11,8 +11,8 @@ Conexão só no servidor. `DATABASE_URL` e `DATABASE_URL_UNPOOLED` ficam nas var
 - **Rate limit** de 5 tentativas por 15 minutos por e-mail e por IP (`login_attempts`).
 - **Todas as rotas** passam pelo `middleware.js`: sem sessão, HTML redireciona para `/login` e arquivos/JSON/API respondem 401. `X-Robots-Tag: noindex, nofollow` em todas as respostas.
 - **Setup fechado**: `/api/auth/setup` exige `SETUP_TOKEN`; sem essa variável responde 403. A conta única já foi criada.
-- **Trocar senha** em `/senha.html` (só com sessão). **Apagar conta** em `DELETE /api/account` com `{"confirm":"APAGAR"}` (cascata).
-- **Exportar** tudo em JSON em `GET /api/export`.
+- **Trocar senha** em `/senha.html` (só com sessão). **Apagar conta** em `DELETE /api/app?action=account` com `{"confirm":"APAGAR"}` (cascata).
+- **Exportar** tudo em JSON em `GET /api/app?action=export`.
 
 ## Sincronização
 
@@ -20,15 +20,17 @@ O navegador é cache; o banco é a fonte.
 
 - `day_progress`: blocos feitos por dia, minutos, anotações e check-in.
 - `wrong_answers`: Caderno de Erros (idempotente por `client_id`).
-- `study_sessions`: placar dos simulados (`kind = 'simulado'`).
-- Toda alteração grava no `localStorage` e entra numa fila (`pp1108.v1.queue.v1`). A fila sobe em `POST /api/progress`, `/api/errors`, `/api/sims`; se a rede cair, fica e reenvia quando voltar.
+- `study_sessions`: placar dos simulados (`kind = 'simulado'`) e a sessão da aula (`kind = 'lesson'`).
+- `question_attempts`: uma linha por questão respondida (com `attempts`, última escolha e histórico em JSONB).
+- `lesson_progress`: seções lidas e conclusão de cada dia.
+- Toda alteração grava no `localStorage` e entra numa fila (`pp1108.v1.queue.v1`). A fila sobe em `POST /api/app?action=progress`, `?action=errors`, `?action=sims`; se a rede cair, fica e reenvia quando voltar.
 - `updated_at` decide conflito (last-write-wins). O `client_id`/`date` impede duplicata.
 - No primeiro login, o `localStorage` antigo é importado; só é marcado como importado depois que a fila esvazia. O `localStorage` não é apagado: continua como cache.
 - Requisição sem sessão: 401 e volta para `/login`; a fila permanece.
 
 ## Esquema e migrações
 
-`db/migrations/001_init.sql` cria `users`, `sessions`, `study_sessions`, `wrong_answers`, `day_progress`, `backups`, `login_attempts` e `schema_migrations`.
+`db/migrations/001_init.sql` cria `users`, `sessions`, `study_sessions`, `wrong_answers`, `day_progress`, `backups`, `login_attempts` e `schema_migrations`. `002_lessons.sql` cria `lessons`, `lesson_sections`, `lesson_questions`, `question_attempts` e `lesson_progress`; `003_lesson_order.sql` guarda a ordem dos módulos.
 
 ```
 node --env-file=.env.local db/migrate.mjs
@@ -40,11 +42,11 @@ Cada arquivo novo em `db/migrations/` roda uma vez, em transação, na ordem do 
 
 - Vercel Cron: `0 6 * * *` UTC = **03:00 America/Sao_Paulo**, todos os dias. O plano Hobby permite um cron por dia.
 - **Diário** todo dia, retenção **7 dias**; **semanal** aos domingos, retenção **28 dias**. O domingo gera os dois.
-- Formato: JSON lógico (`users`, `sessions`, `study_sessions`, `wrong_answers`, `day_progress`), gzip, SHA-256 calculado na gravação.
+- Formato: JSON lógico (usuários, aulas, seções, questões, tentativas, progresso, sessões e erros), gzip, SHA-256 calculado na gravação.
 - Destino: **Vercel Blob privado** (`BLOB_STORE_ID`, autenticação OIDC; sem token estático no projeto), caminho `backups/AAAA-MM-DD-<kind>.json.gz`.
 - Cada arquivo tem uma linha em `backups` (`bytes`, `sha256`, `location`, `restored_at`). A retenção apaga o objeto e a linha.
 - **Teste de restauração**: no primeiro domingo do mês (ou com `?restore=1`, protegido pelo `CRON_SECRET`), o job cria um schema descartável no Neon, recria as tabelas, insere o dump, compara as contagens, apaga o schema e grava `restored_at`.
-- Teste de produção em 28/11/2026: 307 B, SHA-256 `7c73d83e…`, restauração `ok` no schema `restore_test_71aa64a07ad9`.
+- Teste de produção em 28/11/2026: 11.133 B, SHA-256 `611ead78…`, restauração `ok` no schema `restore_test_fc26b1048e41`; o dump inclui as tabelas de aula e as tentativas.
 - Teste com `pg_dump` nativo: ver `db/manual/` (diário 3.229 B, semanal 3.435 B, retenção e restauração conferidas no PostgreSQL 16.2).
 
 ### Por que o backup automático não usa `pg_dump`
@@ -79,12 +81,11 @@ PGHOST=... PGUSER=... PGPASSWORD=... TARGET_DB=prumo_restore ./db/manual/restore
 
 ## Limitações conhecidas
 
-- Plano Hobby: um cron por dia e no máximo 12 funções (o middleware conta). O projeto está no limite; novas rotas exigem juntar funções.
+- Plano Hobby: um cron por dia e no máximo 12 funções (o middleware conta). O projeto usa 7; as rotas de dados/aulas estão juntas em `api/app.js`.
 - Sem point-in-time recovery próprio: a perda máxima é a janela desde o último backup (até 24 h).
 - Sem “esqueci a senha” por e-mail. A troca exige sessão (`/senha.html`); sem sessão, só com acesso ao banco.
-- IDs de disciplina do QConcursos conferidos só para Processual Civil (560 / 417), Constitucional (3 / 2.110) e Administrativo (2 / 2.593). Nas outras disciplinas o bloco cai no link da banca FUNDATEC (sem contagem) até o ID ser conferido.
-- Jurisprudência conferida por tema: 5 teses em 14/12 (atos administrativos) e 28/12 (controle de constitucionalidade), 1 em 11/12 (coisa julgada) e 1 em 02/12 (amicus curiae). Nos demais blocos, o cartão mostra a busca no Buscador, sem número inventado.
-- Sem PWA/offline; o app precisa de rede para o login e a sincronização. O `localStorage` cobre a leitura enquanto a aba estiver aberta.
+- Aulas importadas até agora: 28/11 (14 seções, 10 teses, 20 questões). Os outros dias mostram “em preparação” até o JSON ser publicado.
+- Sem PWA/offline; o app precisa de rede para o login, a correção das questões e a sincronização. O `localStorage` cobre a leitura enquanto a aba estiver aberta.
 - O backup contém e-mail, hash de senha e dados de estudo. O Blob é privado e o dump não é servido pelo site.
 
 ## Variáveis
@@ -96,3 +97,4 @@ PGHOST=... PGUSER=... PGPASSWORD=... TARGET_DB=prumo_restore ./db/manual/restore
 | `CRON_SECRET` | autoriza `/api/cron/backup`; a Vercel manda no cron |
 | `BLOB_STORE_ID` | store privado do backup (OIDC) |
 | `SETUP_TOKEN` | **não definido**: setup público fechado |
+| `IMPORT_TOKEN` | autoriza `POST /api/app?action=import`; também no arquivo local `Shared/planos-procuradoria/import-token` (600) |

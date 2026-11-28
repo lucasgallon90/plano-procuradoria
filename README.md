@@ -13,12 +13,41 @@ HTML, CSS e JavaScript puros no cliente. Funções Node na Vercel, Postgres (Neo
 
 - `index.html`, `styles.css`, `app.js`: o app.
 - `data.js`: cronograma gerado por `gen_plano.py` (não editar à mão).
-- `api/`: login, estado, progresso, erros, simulados, exportação, conta e cron.
+- `api/app.js`: estado, aulas, questões, importação, exportação e conta; `api/auth/` e `api/cron/`.
 - `lib/`: banco, autenticação e HTTP das funções.
 - `middleware.js`: exige sessão em todas as rotas; 401/redirect sem login.
 - `login.html`, `setup.html`, `senha.html`: acesso.
-- `jurisprudencia/AAAA-MM-DD.json`: teses conferidas e links do QConcursos por bloco.
+- `conteudo/`: JSONs de aula (um por dia) para importar; o conteúdo vive no banco, não no bundle.
 - `db/`: migrações, restauração e documentação de dados/backup.
+
+## Publicar uma aula
+
+`POST https://prumo-estudos.vercel.app/api/app?action=import`
+Cabeçalho `x-import-token: <IMPORT_TOKEN>` e `Content-Type: application/json`.
+
+```json
+{
+  "date": "2026-11-28",
+  "modules": [{
+    "slug": "controle-constitucionalidade",
+    "discipline": "Direito Constitucional",
+    "title": "Controle de constitucionalidade",
+    "sections": [{"heading": "...", "body": "...", "example": "..."}],
+    "jurisprudence": [{"source": "STF · ...", "thesis": "...", "why": "..."}]
+  }],
+  "questions": [{
+    "number": 1, "discipline": "...", "stem": "...",
+    "alternatives": ["...", "...", "...", "..."],
+    "answer_index": 2, "explanation": "..."
+  }]
+}
+```
+
+- `slug` é opcional (deriva do título, sem acento); `law` e `trap` são opcionais em seção.
+- Idempotente por `(date, slug)` e `(date, number)`: reimportar o mesmo arquivo não duplica; tentativas antigas são preservadas.
+- O endpoint limpa restos de `data-*` que vierem colados na explicação.
+- O token fica só na variável `IMPORT_TOKEN` da Vercel e em `Shared/planos-procuradoria/import-token` (600), nunca no repositório.
+- O arquivo do dia é `conteudo/AAAA-MM-DD.json`; um dia sem conteúdo mostra “em preparação”.
 
 ## Rodar local
 
@@ -38,7 +67,7 @@ node --check middleware.js
 node --check api/*.js
 ```
 
-No navegador, a 360 px e no desktop: entrar, marcar bloco, recarregar, salvar erro, abrir simulado, abrir um dia com jurisprudência, sair.
+No navegador, a 390 px e no desktop: entrar, abrir a aula, marcar seção, responder questões, recarregar, voltar ao painel e sair.
 
 ## Segurança
 
@@ -48,6 +77,6 @@ No navegador, a 360 px e no desktop: entrar, marcar bloco, recarregar, salvar er
 - Setup público desligado; a conta única é criada no primeiro acesso assistido.
 - `X-Robots-Tag: noindex, nofollow` e `robots.txt` fechado.
 
-## Dados e backup
+## Dados, aulas e backup
 
-Ver `db/README.md`. Resumo: progresso no Postgres, `localStorage` como cache e fila offline, backup diário/semanal com hash no Blob privado e teste de restauração mensal.
+Ver `db/README.md`. Resumo: progresso, aulas e tentativas no Postgres; `localStorage` como cache e fila offline; importação de aula por JSON autenticada; backup diário/semanal com hash no Blob privado e teste de restauração mensal.

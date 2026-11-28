@@ -11,6 +11,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
   const iso = (d) => {
     const z = new Date(d.getTime() - d.getTimezoneOffset() * 6e4);
     return z.toISOString().slice(0, 10);
@@ -37,7 +38,7 @@
   };
 
   /* ---------------- state ---------------- */
-  const blank = () => ({ done: {}, notes: {}, errors: [], checkin: {}, sim: {}, sugestoes: [], timer: null, ts: { progress: {}, errors: {}, sims: {} } });
+  const blank = () => ({ done: {}, notes: {}, errors: [], checkin: {}, sim: {}, lessons: {}, sugestoes: [], timer: null, ts: { progress: {}, errors: {}, sims: {} } });
   let S = blank();
   try {
     const raw = localStorage.getItem(KEY);
@@ -71,7 +72,7 @@
   };
   const totalBlocks = () => DAYS.reduce((n, d) => n + d.blocks.length, 0);
   const doneCount = (d) => d.blocks.filter((_, i) => S.done[key(d.data, i)]).length;
-  const pct = (d) => (d.blocks.length ? Math.round((doneCount(d) / d.blocks.length) * 100) : (S.checkin[d.data] ? 100 : 0));
+  const pct = (d) => (S.checkin[d.data] ? 100 : (d.blocks.length ? Math.round((doneCount(d) / d.blocks.length) * 100) : 0));
   const isDayDone = (d) => S.checkin[d.data] || (d.blocks.length > 0 && doneCount(d) === d.blocks.length);
   const overall = () => Math.round((Object.keys(S.done).filter((k) => S.done[k]).length / totalBlocks()) * 100);
   const daysLeft = () => Math.max(0, Math.ceil((PROVA - new Date()) / 864e5));
@@ -107,6 +108,7 @@
     erros: ["Caderno de erros", "Seus tropeços viram revisão"],
     progresso: ["Desempenho", "Onde você está"],
     novidades: ["Novidades", "Backlog e o que já entrou"],
+    aula: ["Aula", "Conteúdo do dia"],
   };
 
   function go(name) {
@@ -161,107 +163,13 @@
           '<p class="b-text">' + esc(b.detalhe) + "</p>" +
           '<p class="b-goal"><strong>Como saber que foi bem:</strong> ' + esc(b.meta) + "</p>" +
           '<div class="b-actions"><button class="btn ghost" data-timer="' + k + '" data-min="' + b.min + '">' + ICON.play + ' Cronômetro</button>' +
-          '<span class="timer" data-timer-label="' + k + '" hidden></span></div>' +
-          supportSlot(d, i, b) + "</div></article>"
+          '<span class="timer" data-timer-label="' + k + '" hidden></span>' +
+          (d.kind === "plano" ? '<button class="btn ghost" data-lesson="' + d.data + '">Abrir a aula</button>' : '') + '</div>' +
+          "</div></article>"
         );
       })
       .join("");
   }
-
-  /* ---------------- apoio: jurisprudência e QConcursos ---------------- */
-  const SUPPORT_CACHE = {};
-  const SUPPORT_DISC = {
-    "DIREITO PROCESSUAL CIVIL": { id: 560, total: 417, cat: 10, name: "Processual Civil" },
-    "DIREITO CONSTITUCIONAL": { id: 3, total: 2110, cat: 1, name: "Constitucional" },
-    "DIREITO ADMINISTRATIVO": { id: 2, total: 2593, cat: 2, name: "Administrativo" },
-  };
-  const QC_BASE = "https://www.qconcursos.com/questoes-de-concursos/questoes";
-  const BUSCADOR = "https://buscadordizerodireito.com.br/jurisprudencia";
-
-  function qcUrl(id) {
-    return QC_BASE + "?discipline_ids%5B%5D=" + id +
-      "&examining_board_ids%5B%5D=73&exclude_nullified=true&exclude_outdated=true";
-  }
-
-  function supportDiscipline(b) {
-    const raw = b.disc || (b.discs && b.discs[0]) || "";
-    return SUPPORT_DISC[raw] || null;
-  }
-
-  function searchUrl(b, cat) {
-    const words = String(b.detalhe || b.titulo || "")
-      .replace(/[^\p{L}\p{N} ]/gu, " ")
-      .split(/\s+/)
-      .filter((w) => w.length > 3)
-      .slice(0, 6)
-      .join(" ");
-    return BUSCADOR + "?palavra-chave=" + encodeURIComponent(words) +
-      (cat ? "&categoria=" + cat : "") + "&ordenacao=relevancia";
-  }
-
-  function supportData(date, i, b) {
-    const disc = supportDiscipline(b);
-    const day = SUPPORT_CACHE[date];
-    const item = day && day.blocks ? day.blocks.find((x) => x.id === date + "#" + i) : null;
-    const hasDisc = Boolean(b.disc || (b.discs && b.discs.length));
-    return {
-      qcUrl: (item && item.qconcursos_url) || (disc ? qcUrl(disc.id) : (hasDisc ? QC_BASE + "?examining_board_ids%5B%5D=73&exclude_nullified=true&exclude_outdated=true" : "")),
-      qcTotal: (item && item.qconcursos_total) || (disc ? disc.total : null),
-      juris: (item && item.juris) || [],
-      maisUrl: (item && item.mais_url) || (disc ? BUSCADOR + "?categoria=" + disc.cat + "&ordenacao=relevancia" : searchUrl(b, disc && disc.cat)),
-      buscaUrl: (item && item.busca_url) || searchUrl(b, disc ? disc.cat : null),
-    };
-  }
-
-  function supportHTML(date, i, b) {
-    if (!b || (b.tipo === "revisao" || b.tipo === "descanso" || b.tipo === "correcao" || b.tipo === "simulado")) return "";
-    const s = supportData(date, i, b);
-    let out = '<div class="support-row">';
-    if (s.qcUrl) {
-      out += '<a class="support-link" href="' + esc(s.qcUrl) + '" target="_blank" rel="noopener">' +
-        "Questões no QConcursos" + (s.qcTotal ? ' <span class="support-count">' + s.qcTotal + "</span>" : "") + "</a>";
-    }
-    if (s.juris.length) {
-      out += '<details class="juris"><summary>Jurisprudência do tema <span class="support-count">' + s.juris.length + "</span></summary><ul>";
-      s.juris.forEach((j) => {
-        out += '<li><a href="' + esc(j.url) + '" target="_blank" rel="noopener">' +
-          '<span class="j-src">' + esc(j.src) + "</span>" +
-          '<span class="j-tese">' + esc(j.tese) + "</span>" +
-          '<span class="j-why">Por que cai: ' + esc(j.why) + "</span></a></li>";
-      });
-      out += '</ul><a class="support-more" href="' + esc(s.maisUrl) + '" target="_blank" rel="noopener">Ver todos no Buscador →</a></details>';
-    } else if (s.buscaUrl) {
-      out += '<a class="support-link" href="' + esc(s.buscaUrl) + '" target="_blank" rel="noopener">Buscar jurisprudência deste tema</a>';
-    }
-    return out + "</div>";
-  }
-
-  function supportSlot(d, i, b) {
-    const html = supportHTML(d.data, i, b);
-    if (!html) return "";
-    return '<div class="b-support" data-support="' + d.data + "#" + i + '">' + html + "</div>";
-  }
-
-  function paintSupport(date) {
-    $$('[data-support^="' + date + '#"]').forEach((el) => {
-      const id = el.dataset.support;
-      const day = dayByDate(date);
-      const i = parseInt(id.split("#")[1], 10);
-      if (day && day.blocks[i]) el.innerHTML = supportHTML(date, i, day.blocks[i]);
-    });
-  }
-
-  function loadSupport(date) {
-    if (Object.prototype.hasOwnProperty.call(SUPPORT_CACHE, date)) {
-      paintSupport(date);
-      return;
-    }
-    fetch("jurisprudencia/" + date + ".json", { headers: { accept: "application/json" } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => { SUPPORT_CACHE[date] = data; paintSupport(date); })
-      .catch(() => { SUPPORT_CACHE[date] = null; });
-  }
-
 
   function simHTML(d) {
     const s = d.simulado;
@@ -276,8 +184,7 @@
       '<div class="dist-wrap"><table class="dist"><thead><tr><th>Disciplina</th><th>Questões</th></tr></thead><tbody>' + rows +
       '<tr><th>Total</th><th>' + s.questoes + "</th></tr></tbody></table></div>" +
       "<p class=\"b-text\"><strong>Critérios de aprovação:</strong> " + s.criterios.map(esc).join(" · ") + "</p>" +
-      '<div class="btn-row"><a class="btn" href="https://www.qconcursos.com/questoes-de-concursos/bancas/fundatec" target="_blank" rel="noopener">Abrir QConcursos</a>' +
-      '<button class="btn ghost" data-score="' + d.data + '">Registrar placar</button></div>' +
+      '<div class="btn-row"><button class="btn ghost" data-score="' + d.data + '">Registrar placar</button></div>' +
       "</div>"
     );
   }
@@ -308,6 +215,385 @@
   /* ---------------- views ---------------- */
   const VIEWS = {};
 
+  /* ---------------- aula do dia ---------------- */
+  let LESSON = null;
+  let LESSON_DATE = null;
+  let LESSON_STARTED = 0;
+  let LESSON_UI = { current: null, chosen: null, result: null, mode: "all", ids: [], finished: false };
+  const LESSON_CACHE = {};
+
+  function lessonSections(lesson) {
+    return (lesson.modules || []).flatMap((m) => m.sections || []);
+  }
+  function lessonReadCount(lesson) {
+    const read = obj(lesson.progress && lesson.progress.sections_read);
+    return lessonSections(lesson).filter((s) => read[s.id]).length;
+  }
+  function lessonAnswered(lesson) {
+    return (lesson.questions || []).filter((q) => q.attempt).length;
+  }
+  function lessonCompleted(lesson) {
+    return Boolean(lesson.progress && lesson.progress.completed_at);
+  }
+
+  function lessonCardHTML(d) {
+    if (d.kind !== "plano") return "";
+    return '<div class="card lesson-card" data-lesson-card="' + d.data + '">' +
+      '<div class="lesson-card-top"><div><p class="kicker">Aula do dia</p>' +
+      '<h2 class="lesson-card-title">Carregando a aula…</h2>' +
+      '<p class="lesson-card-sub">Conteúdo e questões do dia</p></div>' +
+      '<span class="lesson-badge" hidden></span></div>' +
+      '<div class="bar lesson-bar"><i style="width:0%"></i></div>' +
+      '<div class="btn-row"><button class="btn primary" type="button" data-lesson="' + d.data + '" disabled>Abrir a aula</button></div></div>';
+  }
+
+  function renderLessonCard(date, data) {
+    const card = document.querySelector('[data-lesson-card="' + date + '"]');
+    if (!card) return;
+    const title = card.querySelector(".lesson-card-title");
+    const sub = card.querySelector(".lesson-card-sub");
+    const bar = card.querySelector(".lesson-bar i");
+    const badge = card.querySelector(".lesson-badge");
+    const btn = card.querySelector("[data-lesson]");
+    const day = dayByDate(date);
+    const sections = lessonSections(data);
+    const read = lessonReadCount(data);
+    const answered = lessonAnswered(data);
+    const totalQ = (data.questions || []).length;
+
+    if (!data.prepared) {
+      title.textContent = day ? day.titulo : "Aula do dia";
+      sub.textContent = "Aula em preparação — previsão: 20:00 do dia anterior.";
+      badge.hidden = true;
+      btn.textContent = "Em preparação";
+      btn.disabled = true;
+      return;
+    }
+    const titles = (data.modules || []).map((m) => m.title).filter(Boolean);
+    const discs = [...new Set((data.modules || []).map((m) => m.discipline).filter(Boolean))];
+    title.textContent = titles.join(" + ") || "Aula do dia";
+    sub.textContent = discs.join(" · ") + " · " + sections.length + " seções · " + totalQ + " questões";
+    bar.style.width = (sections.length ? Math.round((read / sections.length) * 100) : 0) + "%";
+    btn.disabled = false;
+    btn.textContent = read || answered ? "Continuar a aula" : "Começar a aula";
+    if (lessonCompleted(data)) {
+      badge.hidden = false;
+      badge.textContent = "Concluída";
+      badge.className = "lesson-badge ok";
+    } else {
+      badge.hidden = false;
+      badge.textContent = answered + "/" + totalQ + " questões";
+      badge.className = "lesson-badge";
+    }
+  }
+
+  function loadLessonCard(date) {
+    if (!date) return;
+    if (LESSON_CACHE[date]) { renderLessonCard(date, LESSON_CACHE[date]); return; }
+    fetch("/api/app?action=lesson&date=" + encodeURIComponent(date), { headers: { accept: "application/json" } })
+      .then((r) => {
+        if (r.status === 401) { location.replace("/login"); return null; }
+        return r.ok ? r.json() : null;
+      })
+      .then((data) => {
+        if (!data) return;
+        LESSON_CACHE[date] = data;
+        renderLessonCard(date, data);
+      })
+      .catch(() => {
+        const card = document.querySelector('[data-lesson-card="' + date + '"]');
+        if (!card) return;
+        const title = card.querySelector(".lesson-card-title");
+        const sub = card.querySelector(".lesson-card-sub");
+        const btn = card.querySelector("[data-lesson]");
+        if (title) title.textContent = "Aula indisponível agora";
+        if (sub) sub.textContent = "Tente de novo em instantes.";
+        if (btn) { btn.disabled = false; btn.textContent = "Tentar de novo"; }
+      });
+  }
+
+  async function openLesson(date) {
+    if (!date) return;
+    if (sheet.open) closeSheet();
+    setTitle("Aula", "Carregando…");
+    view.innerHTML = '<div class="card" style="padding:20px"><p class="b-text">Carregando a aula…</p></div>';
+    window.scrollTo({ top: 0, behavior: "auto" });
+
+    let data = LESSON_CACHE[date];
+    if (!data) {
+      try {
+        const r = await fetch("/api/app?action=lesson&date=" + encodeURIComponent(date), { headers: { accept: "application/json" } });
+        if (r.status === 401) { location.replace("/login"); return; }
+        if (!r.ok) throw new Error("fetch");
+        data = await r.json();
+        LESSON_CACHE[date] = data;
+      } catch (err) {
+        view.innerHTML = '<div class="card" style="padding:20px"><h2>Não consegui abrir a aula agora</h2>' +
+          '<p class="b-text">Tente de novo em instantes.</p>' +
+          '<div class="btn-row"><button class="btn" data-nav="hoje">Voltar para Hoje</button></div></div>';
+        return;
+      }
+    }
+
+    LESSON = data;
+    LESSON_DATE = date;
+    LESSON_STARTED = Date.now();
+    LESSON_UI = { current: null, chosen: null, result: null, mode: "all", ids: [], finished: false };
+    const qs = data.questions || [];
+    const first = qs.find((q) => !q.attempt);
+    LESSON_UI.current = first ? first.id : (qs[0] ? qs[0].id : null);
+    LESSON_UI.finished = !first && qs.length > 0;
+    viewName = "aula";
+    go("aula");
+  }
+
+  VIEWS.aula = function () {
+    if (!LESSON) {
+      view.innerHTML = '<div class="card" style="padding:20px"><p class="b-text">Aula não carregada.</p>' +
+        '<button class="btn" data-nav="hoje">Voltar para Hoje</button></div>';
+      return;
+    }
+    if (!LESSON.prepared) {
+      const day = dayByDate(LESSON.date);
+      view.innerHTML = '<button class="btn ghost lesson-back" data-nav="hoje">← Hoje</button>' +
+        '<div class="card lesson-empty"><p class="kicker">Aula em preparação</p>' +
+        '<h2>' + esc(day ? day.titulo : "Aula do dia") + '</h2>' +
+        '<p class="b-text">A aula deste dia ainda não foi publicada. Previsão: 20:00 do dia anterior.</p>' +
+        '<div class="btn-row"><button class="btn" data-nav="hoje">Voltar para Hoje</button></div></div>';
+      return;
+    }
+
+    const sections = lessonSections(LESSON);
+    const read = obj(LESSON.progress && LESSON.progress.sections_read);
+    const readCount = sections.filter((s) => read[s.id]).length;
+    const answered = lessonAnswered(LESSON);
+    const totalQ = LESSON.questions.length;
+    const titles = LESSON.modules.map((m) => m.title).join(" + ");
+    const discs = [...new Set(LESSON.modules.map((m) => m.discipline))];
+
+    const toc = LESSON.modules.map((m) =>
+      '<li><a href="#mod-' + esc(m.slug) + '">' + esc(m.title) + "</a><ol>" +
+      m.sections.map((s) => '<li><a href="#sec-' + esc(s.id) + '" class="' + (read[s.id] ? "is-read" : "") + '">' + esc(s.heading) + "</a></li>").join("") +
+      "</ol></li>"
+    ).join("");
+
+    const modules = LESSON.modules.map((m) => {
+      const secs = m.sections.map((s) => {
+        const isRead = Boolean(read[s.id]);
+        const body = String(s.body || "").split(/\n\n+/).map((p) => "<p>" + esc(p) + "</p>").join("");
+        return '<details class="lesson-sec" id="sec-' + esc(s.id) + '"' + (s === m.sections.find((x) => !read[x.id]) ? " open" : "") + ">" +
+          '<summary><span>' + esc(s.heading) + '</span><span class="lesson-dot' + (isRead ? " is-read" : "") + '" aria-hidden="true"></span></summary>' +
+          '<div class="lesson-sec-body">' + body +
+          (s.example ? '<div class="lesson-example"><strong>Exemplo</strong><p>' + esc(s.example) + "</p></div>" : "") +
+          (s.law ? '<p class="lesson-law"><strong>Base legal:</strong> ' + esc(s.law) + "</p>" : "") +
+          (s.trap ? '<p class="lesson-trap"><strong>Pegadinha:</strong> ' + esc(s.trap) + "</p>" : "") +
+          '<button type="button" class="btn ghost lesson-read-btn' + (isRead ? " is-read" : "") + '" data-read-section="' + esc(s.id) + '">' +
+          (isRead ? "Lida ✓" : "Marcar como lida") + "</button></div></details>";
+      }).join("");
+
+      const juris = (m.jurisprudence || []).length
+        ? '<div class="lesson-juris"><h3>Jurisprudência que sustenta o tema</h3><ul>' +
+          m.jurisprudence.map((j) => '<li><span class="j-src">' + esc(j.source || "") + "</span>" +
+            "<p>" + esc(j.thesis || "") + "</p>" +
+            (j.why ? '<p class="j-why">' + esc(j.why) + "</p>" : "") + "</li>").join("") +
+          "</ul></div>"
+        : "";
+
+      return '<section class="lesson-mod" id="mod-' + esc(m.slug) + '">' +
+        '<p class="kicker">' + esc(m.discipline) + "</p><h2>" + esc(m.title) + "</h2>" +
+        '<div class="lesson-secs">' + secs + "</div>" + juris + "</section>";
+    }).join("");
+
+    view.innerHTML =
+      '<div class="lesson-head"><button class="btn ghost lesson-back" data-nav="hoje">← Hoje</button>' +
+      '<p class="kicker">Aula · ' + br(LESSON.date) + "</p>" +
+      "<h1>" + esc(titles) + "</h1>" +
+      '<p class="lesson-sub">' + esc(discs.join(" · ")) + " · " + sections.length + " seções · " + totalQ + " questões</p>" +
+      '<div class="lesson-progress"><div class="bar"><i id="lessonBar" style="width:' + (sections.length ? Math.round((readCount / sections.length) * 100) : 0) + '%"></i></div>' +
+      '<span id="lessonProgressText">' + readCount + " de " + sections.length + " seções lidas</span></div>" +
+      '<div class="btn-row"><button class="btn" type="button" data-lesson-jump="1">Continuar de onde parei</button></div></div>' +
+      '<div class="lesson-layout"><details class="lesson-toc"><summary>Índice da aula</summary><ol>' + toc + "</ol></details>" +
+      '<div class="lesson-main">' + modules +
+      '<div class="lesson-questions" id="lessonQuestions"><div class="section-head"><h2>Questões (' + totalQ + ')</h2>' +
+      '<span class="muted" id="lessonScore">' + answered + "/" + totalQ + "</span></div>" +
+      '<div id="qBox">' + questionBoxHTML() + "</div></div>" +
+      '<div class="btn-row" style="margin-top:20px"><button class="btn ghost" data-nav="hoje">Voltar para Hoje</button></div>' +
+      "</div></div>";
+  };
+
+  function currentQuestion() {
+    if (!LESSON || !LESSON_UI.current) return null;
+    return (LESSON.questions || []).find((q) => q.id === LESSON_UI.current) || null;
+  }
+
+  function questionBoxHTML() {
+    if (!LESSON) return "";
+    const qs = LESSON.questions || [];
+    if (!qs.length) return '<p class="muted">Questões em preparação.</p>';
+    if (LESSON_UI.finished) return resultHTML();
+    const q = currentQuestion();
+    if (!q) return resultHTML();
+
+    const result = LESSON_UI.result;
+    const chosen = result ? result.choice : LESSON_UI.chosen;
+    const letters = ["A", "B", "C", "D"];
+    const alts = q.alternatives.map((text, i) => {
+      let cls = "q-alt";
+      if (!result && chosen === i) cls += " is-selected";
+      if (result && i === result.answer_index) cls += " is-correct";
+      if (result && i === chosen && !result.correct) cls += " is-wrong";
+      return '<button type="button" class="' + cls + '" data-q-choice="' + i + '"' + (result ? " disabled" : "") + ">" +
+        '<span class="q-letter">' + letters[i] + "</span><span>" + esc(text) + "</span></button>";
+    }).join("");
+
+    const feedback = result
+      ? '<p class="q-feedback ' + (result.correct ? "ok" : "bad") + '">' +
+        (result.correct ? "Acertou." : "Errou. A correta é " + letters[result.answer_index] + ".") + "</p>" +
+        '<div class="q-exp"><strong>Por quê:</strong> ' + esc(result.explanation) + "</div>" +
+        (result.law ? '<p class="lesson-law"><strong>Base legal:</strong> ' + esc(result.law) + "</p>" : "") +
+        '<div class="btn-row" style="margin-top:12px"><button class="btn primary" type="button" data-next-q="1">' +
+        (LESSON.questions.filter((x) => !x.attempt).length ? "Próxima questão" : "Ver resultado") + "</button></div>"
+      : '<div class="btn-row" style="margin-top:12px"><button class="btn primary" type="button" data-answer="1"' +
+        (LESSON_UI.chosen === null ? " disabled" : "") + ">Responder</button></div>";
+
+    return '<div class="q-card"><p class="q-kicker">Questão ' + q.number + " de " + qs.length + " · " + esc(q.discipline) + "</p>" +
+      '<p class="q-stem">' + esc(q.stem) + "</p>" +
+      '<div class="q-alts">' + alts + "</div>" + feedback + "</div>";
+  }
+
+  function resultHTML() {
+    const qs = LESSON.questions || [];
+    const hits = qs.filter((q) => q.attempt && q.attempt.correct).length;
+    const wrong = qs.filter((q) => q.attempt && !q.attempt.correct).length;
+    const answered = qs.filter((q) => q.attempt).length;
+    const pct = qs.length ? Math.round((hits / qs.length) * 100) : 0;
+    return '<div class="q-result"><p class="kicker">Resultado da aula</p>' +
+      "<h2>" + hits + " de " + qs.length + " · " + pct + "%</h2>" +
+      '<p class="b-text">' + answered + " respondidas · " + wrong + " para revisar.</p>" +
+      '<div class="btn-row" style="margin-top:12px">' +
+      (wrong ? '<button class="btn primary" type="button" data-retry-wrong="1">Refazer só os erros</button>' : "") +
+      '<button class="btn" type="button" data-nav="hoje">Voltar para Hoje</button></div></div>';
+  }
+
+  function renderQuestionBox() {
+    const box = $("#qBox");
+    if (box) box.innerHTML = questionBoxHTML();
+    const score = $("#lessonScore");
+    if (score && LESSON) score.textContent = lessonAnswered(LESSON) + "/" + (LESSON.questions || []).length;
+  }
+
+  async function answerCurrent() {
+    if (!LESSON || LESSON_UI.chosen === null) return;
+    const q = currentQuestion();
+    if (!q || LESSON_UI.result) return;
+    try {
+      const r = await fetch("/api/app?action=answer", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ question_id: q.id, choice: LESSON_UI.chosen, seconds: Math.round((Date.now() - LESSON_STARTED) / 1000) }),
+      });
+      if (r.status === 401) { location.replace("/login"); return; }
+      if (!r.ok) { alert("Não foi possível corrigir agora. Tente de novo."); return; }
+      const data = await r.json();
+      LESSON_UI.result = { ...data, choice: LESSON_UI.chosen };
+      q.attempt = { choice: LESSON_UI.chosen, correct: data.correct, attempts: data.attempts };
+      q.answer_index = data.answer_index;
+      q.explanation = data.explanation;
+      q.law = data.law;
+      LESSON.session = { hits: data.hits, total: data.total, seconds: Math.round((Date.now() - LESSON_STARTED) / 1000) };
+      S.lessons[LESSON_DATE] = Object.assign({}, S.lessons[LESSON_DATE], { hits: data.hits, total: data.total });
+      if (data.completed) {
+        LESSON.progress = LESSON.progress || {};
+        LESSON.progress.completed_at = new Date().toISOString();
+        S.lessons[LESSON_DATE].completed = true;
+        S.checkin[LESSON_DATE] = true;
+        renderChrome();
+      }
+      save();
+      renderQuestionBox();
+      renderLessonCard(LESSON_DATE, LESSON);
+    } catch (err) {
+      alert("Sem conexão. A resposta não foi enviada; tente de novo.");
+    }
+  }
+
+  function nextQuestion() {
+    if (!LESSON) return;
+    const pool = LESSON_UI.mode === "wrong" && LESSON_UI.ids.length
+      ? LESSON.questions.filter((q) => LESSON_UI.ids.includes(q.id))
+      : LESSON.questions;
+    const next = pool.find((q) => !q.attempt);
+    LESSON_UI.chosen = null;
+    LESSON_UI.result = null;
+    if (next) { LESSON_UI.current = next.id; LESSON_UI.finished = false; }
+    else { LESSON_UI.finished = true; }
+    renderQuestionBox();
+  }
+
+  function retryWrong() {
+    if (!LESSON) return;
+    const ids = LESSON.questions.filter((q) => q.attempt && !q.attempt.correct).map((q) => q.id);
+    if (!ids.length) return;
+    LESSON_UI.mode = "wrong";
+    LESSON_UI.ids = ids;
+    LESSON_UI.current = ids[0];
+    LESSON_UI.chosen = null;
+    LESSON_UI.result = null;
+    LESSON_UI.finished = false;
+    const q = currentQuestion();
+    if (q) { q.attempt = null; }
+    renderQuestionBox();
+    const box = $("#qBox");
+    if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function toggleSection(id) {
+    if (!LESSON || !LESSON_DATE) return;
+    const read = obj(LESSON.progress && LESSON.progress.sections_read);
+    const next = !read[id];
+    try {
+      const r = await fetch("/api/app?action=lesson-progress", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ date: LESSON_DATE, section_id: id, read: next }),
+      });
+      if (r.status === 401) { location.replace("/login"); return; }
+      if (!r.ok) { alert("Não foi possível salvar agora."); return; }
+      if (next) read[id] = true; else delete read[id];
+      LESSON.progress = LESSON.progress || {};
+      LESSON.progress.sections_read = read;
+      const btn = document.querySelector('[data-read-section="' + id + '"]');
+      if (btn) {
+        btn.textContent = next ? "Lida ✓" : "Marcar como lida";
+        btn.classList.toggle("is-read", next);
+      }
+      const summaryDot = document.querySelector("#sec-" + id + " .lesson-dot");
+      if (summaryDot) summaryDot.classList.toggle("is-read", next);
+      const total = lessonSections(LESSON).length;
+      const count = lessonSections(LESSON).filter((s) => read[s.id]).length;
+      const bar = $("#lessonBar");
+      if (bar) bar.style.width = (total ? Math.round((count / total) * 100) : 0) + "%";
+      const txt = $("#lessonProgressText");
+      if (txt) txt.textContent = count + " de " + total + " seções lidas";
+      renderLessonCard(LESSON_DATE, LESSON);
+    } catch (err) {
+      alert("Sem conexão. Tente de novo.");
+    }
+  }
+
+  function jumpFirstUnread() {
+    if (!LESSON) return;
+    const read = obj(LESSON.progress && LESSON.progress.sections_read);
+    const first = lessonSections(LESSON).find((s) => !read[s.id]);
+    const target = first ? document.getElementById("sec-" + first.id) : document.getElementById("lessonQuestions");
+    if (target) {
+      if (target.tagName === "DETAILS") target.open = true;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+
+
   VIEWS.hoje = function () {
     const d = activeDay();
     const p = pct(d);
@@ -323,13 +609,14 @@
       '<div class="btn-row"><button class="btn primary" data-complete-day="' + d.data + '">' + ICON.check + " Concluir o dia</button>" +
       '<button class="btn" data-checkin="' + d.data + '">' + ICON.mail + " Enviar check-in</button>" +
       '<button class="btn ghost" data-print="' + d.data + '">' + ICON.print + " Imprimir</button></div></div>" +
+      lessonCardHTML(d) +
       reviewBanner(d) +
       simHTML(d) +
       '<div class="section-head"><h2>Blocos de hoje</h2><span class="muted">' + doneCount(d) + "/" + d.blocks.length + "</span></div>" +
       (d.blocks.length ? blocksHTML(d) : '<p class="muted">Dia sem blocos de estudo. ' + esc(d.obs || "") + "</p>") +
       '<div class="section-head"><h2>Próximos dias</h2><button class="btn ghost" data-nav="cronograma">Ver tudo</button></div>' +
       DAYS.filter((x) => x.data > d.data).slice(0, 4).map((x) => dayCard(x, { chev: true })).join("");
-    loadSupport(d.data);
+    loadLessonCard(d.data);
   };
 
   let filter = "Todas";
@@ -468,6 +755,7 @@
       });
     }));
     const sims = DAYS.filter((d) => d.kind === "simulado" && S.sim[d.data]);
+    const lessonRows = Object.keys(S.lessons || {}).sort().reverse();
 
     view.innerHTML =
       '<div class="grid">' +
@@ -483,26 +771,35 @@
       }).join("") +
       '<div class="section-head"><h2>Simulados</h2></div>' +
       (sims.length ? sims.map((d) => '<div class="err-item"><div class="top"><strong>' + br(d.data) + '</strong><span class="pill brand">' + S.sim[d.data] + "/50</span></div></div>").join("")
-        : '<p class="muted">Nenhum placar registrado. Nos domingos, abra o dia e clique em “Registrar placar”.</p>');
+        : '<p class="muted">Nenhum placar registrado. Nos domingos, abra o dia e clique em “Registrar placar”.</p>') +
+      '<div class="section-head"><h2>Aulas</h2></div>' +
+      (lessonRows.length ? lessonRows.map((date) => {
+        const l = S.lessons[date];
+        return '<div class="err-item"><div class="top"><strong>' + br(date) + '</strong><span class="pill ' + (l.completed ? "ok" : "brand") + '">' + (l.hits || 0) + "/" + (l.total || 20) + '</span></div>' +
+          '<p class="mini">' + (l.completed ? "Aula concluída" : "Em andamento") + (l.seconds ? " · " + Math.max(1, Math.round(l.seconds / 60)) + " min" : "") + '</p></div>';
+      }).join("") : '<p class="muted">Nenhuma aula respondida ainda. Abra a aula do dia em Hoje.</p>');
   };
 
 const BACKLOG = [
-    { s: "done", w: "Hoje", t: "Login e progresso no banco", d: "E-mail e senha, sessão de 30 dias. Progresso, erros e simulados ficam no Postgres e voltam em qualquer aparelho." },
-    { s: "done", w: "Hoje", t: "Jurisprudência e QConcursos no bloco", d: "Teses conferidas do Buscador e link filtrado da banca no cartão. O que não foi conferido vira só busca, sem número inventado." },
+    { s: "done", w: "Hoje", t: "Login e progresso no banco", d: "E-mail e senha, sessão de 30 dias. Progresso, erros, aulas e simulados no Postgres e de volta em qualquer aparelho." },
+    { s: "done", w: "Hoje", t: "Aula completa por dia", d: "Leitor com módulos, seções recolhíveis, exemplos, jurisprudência conferida e progresso por seção." },
+    { s: "done", w: "Hoje", t: "20 questões com correção imediata", d: "Uma por vez, alternativas destacadas, explicação, base legal, placar e refazer só os erros." },
+    { s: "done", w: "Hoje", t: "Importação de aula por JSON", d: "Endpoint autenticado por IMPORT_TOKEN, idempotente por data e módulo, sem editar o site." },
+    { s: "done", w: "Hoje", t: "Painel de aulas", d: "Acertos, erros e tempo da aula no painel, no histórico e no Caderno de Erros." },
     { s: "done", w: "Hoje", t: "Backup diário e semanal", d: "Dump com SHA-256 no Blob privado, retenção de 7 e 28 dias e teste de restauração mensal." },
-    { s: "done", w: "Hoje", t: "Cronograma completo até 25/01", d: "59 dias, 214 blocos, 8 simulados de domingo e 3 marcos de revisão de 15 dias, montados a partir do conteúdo programático do edital." },
-    { s: "done", w: "Hoje", t: "Menu lateral recolhível", d: "No desktop recolhe para ícones; no celular abre como gaveta. O estado fica salvo." },
-    { s: "done", w: "Hoje", t: "Progresso, caderno de erros e exportação", d: "Blocos concluídos, anotações, erros por disciplina e motivo; exportação completa em JSON." },
-    { s: "done", w: "Hoje", t: "Check-in e lembrete", d: "Botão envia o check-in do dia por e-mail. Sem check-in, o agente manda um lembrete curto no dia seguinte — e só isso." },
-    { s: "done", w: "Hoje", t: "Revisão de 15 dias", d: "Marca três datas no calendário e monta a bateria com as disciplinas do período e os erros registrados." },
-    { s: "next", w: "Pr\u00f3ximo", t: "Completar a jurisprudência dos dias", d: "Hoje Processual Civil tem o link do QConcursos, mas ainda não tem teses conferidas para o tema; os próximos dias entram no mesmo JSON." },
-    { s: "next", w: "Pr\u00f3ximo", t: "Banco de questões próprio", d: "Questões no estilo FUNDATEC dentro da plataforma, com correção e explicação, sem sair para o QConcursos." },
-    { s: "next", w: "Pr\u00f3ximo", t: "Flashcards com repetição espaçada", d: "Cartões gerados dos seus erros, voltando em 1, 3, 7, 15 e 30 dias." },
+    { s: "done", w: "Hoje", t: "Cronograma completo até 25/01", d: "59 dias, 214 blocos, 8 simulados de domingo e 3 marcos de revisão de 15 dias." },
+    { s: "done", w: "Hoje", t: "Menu lateral recolhível", d: "No desktop recolhe para ícones; no celular abre como gaveta." },
+    { s: "done", w: "Hoje", t: "Progresso, caderno de erros e exportação", d: "Blocos, anotações, erros por disciplina e motivo; exportação completa em JSON." },
+    { s: "done", w: "Hoje", t: "Check-in e lembrete", d: "Botão envia o check-in do dia por e-mail. Sem check-in, o agente lembra no dia seguinte." },
+    { s: "done", w: "Hoje", t: "Revisão de 15 dias", d: "Três datas no calendário e a bateria com as disciplinas do período e os erros." },
+    { s: "next", w: "Pr\u00f3ximo", t: "Publicar as aulas dos próximos dias", d: "28/11 já está no ar; os demais dias mostram “em preparação” até o JSON chegar." },
+    { s: "next", w: "Pr\u00f3ximo", t: "Simulado de domingo com 50 questões no app", d: "O domingo tem cronômetro e placar, mas ainda não tem as 50 questões dentro da plataforma." },
+    { s: "next", w: "Pr\u00f3ximo", t: "Flashcards com repetição espaçada", d: "Cartões gerados dos erros, voltando em 1, 3, 7, 15 e 30 dias." },
     { s: "next", w: "Pr\u00f3ximo", t: "Placar por tópico", d: "Acerto por assunto, para achar o buraco antes da prova." },
     { s: "idea", w: "Depois", t: "Histórico de simulados", d: "Evolução por disciplina e gráfico simples em SVG." },
-    { s: "idea", w: "Depois", t: "Modo offline (PWA) com login", d: "Instalar na tela inicial e abrir sem rede; o login e a fila precisam funcionar offline." },
+    { s: "idea", w: "Depois", t: "Modo offline (PWA) com login", d: "Abrir sem rede; login e fila precisam funcionar offline." },
     { s: "idea", w: "Depois", t: "Metas semanais e notificações", d: "Lembrete no horário que ela escolher, sem e-mail." },
-    { s: "idea", w: "Depois", t: "Modo escuro e exportar PDF", d: "Ajuste de fonte, tema manual e o dia ou a semana em PDF." },
+    { s: "idea", w: "Depois", t: "Modo escuro e exportar PDF", d: "Tema manual, ajuste de fonte e o dia ou a semana em PDF." },
     { s: "idea", w: "Depois", t: "Redação e peça processual", d: "Treino corrigido da Prova Prática, com estrutura e critérios." },
     { s: "idea", w: "Depois", t: "Plano B e comparador de nota de corte", d: "Redistribuir blocos perdidos e comparar o desempenho com a nota de corte estimada." },
   ];
@@ -515,7 +812,7 @@ const BACKLOG = [
       '<div class="section-head"><h2>Seus dados</h2></div>' +
       '<div class="card" style="padding:16px;margin-bottom:12px">' +
       '<p class="b-text">Login, progresso, erros e simulados ficam no seu banco, no servidor. O aparelho guarda uma cópia para abrir sem sinal; a fila sobe quando a rede volta.</p>' +
-      '<div class="btn-row" style="margin-top:10px"><a class="btn ghost" href="/api/export">Baixar meus dados</a><a class="btn ghost" href="/senha.html">Trocar senha</a><label class="btn ghost" for="importFile">Importar progresso</label><input id="importFile" type="file" accept=".json,application/json" hidden><button class="btn danger" type="button" id="eraseBtn">Apagar conta</button></div></div>' +
+      '<div class="btn-row" style="margin-top:10px"><a class="btn ghost" href="/api/app?action=export">Baixar meus dados</a><a class="btn ghost" href="/senha.html">Trocar senha</a><label class="btn ghost" for="importFile">Importar progresso</label><input id="importFile" type="file" accept=".json,application/json" hidden><button class="btn danger" type="button" id="eraseBtn">Apagar conta</button></div></div>' +
       '<div class="section-head"><h2>Sugestões</h2></div>' +
       '<div class="card" style="padding:16px;margin-bottom:12px">' +
       '<p class="b-text">Sua ideia vai por e-mail para o assistente. Ele analisa todo dia se dá para implementar com segurança e qualidade, e responde.</p>' +
@@ -597,7 +894,7 @@ const BACKLOG = [
       const v = prompt("Isso apaga conta, progresso, erros e simulados. Digite APAGAR para confirmar:");
       if (v !== "APAGAR") return;
       try {
-        const r = await fetch("/api/account", {
+        const r = await fetch("/api/app?action=account", {
           method: "DELETE",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ confirm: "APAGAR" }),
@@ -645,7 +942,6 @@ const BACKLOG = [
       '<button class="btn ghost" data-print="' + d.data + '">' + ICON.print + " Imprimir</button></div>";
     if (typeof sheet.showModal === "function") sheet.showModal(); else sheet.setAttribute("open", "");
     $("#note").addEventListener("change", (e) => { S.notes[d.data] = e.target.value; save(); queueProgress(d.data); });
-    loadSupport(d.data);
   }
 
   function closeSheet() {
@@ -716,12 +1012,13 @@ const BACKLOG = [
   function writeQueue(queue) {
     try { localStorage.setItem(QUEUE_KEY, JSON.stringify(queue)); } catch (e) {}
   }
-  function enqueue(op) {
+  function enqueue(op, defer) {
+    op.id = op.id || (Date.now() + "-" + Math.random().toString(16).slice(2));
     const queue = readQueue();
     const i = queue.findIndex((x) => x.key === op.key);
     if (i >= 0) queue[i] = op; else queue.push(op);
     writeQueue(queue);
-    flushQueue();
+    if (!defer) flushQueue();
   }
 
   function progressBody(date, ts) {
@@ -742,43 +1039,43 @@ const BACKLOG = [
     };
   }
 
-  function queueProgress(date) {
+  function queueProgress(date, defer=false) {
     if (!date) return;
     const ts = Date.now();
     S.ts.progress[date] = ts;
     save();
-    enqueue({ key: "progress:" + date, url: "/api/progress", method: "POST", body: progressBody(date, ts) });
+    enqueue({ key: "progress:" + date, url: "/api/app?action=progress", method: "POST", body: progressBody(date, ts) }, defer);
   }
 
-  function queueError(e) {
+  function queueError(e, defer=false) {
     if (!e || !e.id) return;
     e.ts = e.ts || Date.now();
     S.ts.errors[e.id] = e.ts;
     save();
     enqueue({
-      key: "error:" + e.id, url: "/api/errors", method: "POST",
+      key: "error:" + e.id, url: "/api/app?action=errors", method: "POST",
       body: {
         client_id: e.id, date: e.data, discipline: e.disc, question: e.tema,
         reason: e.motivo || "", note: e.obs || "",
         updated_at: new Date(e.ts).toISOString(),
       },
-    });
+    }, defer);
   }
 
-  function queueErrorDelete(id) {
+  function queueErrorDelete(id, defer=false) {
     if (!id) return;
-    enqueue({ key: "error-del:" + id, url: "/api/errors?client_id=" + encodeURIComponent(id), method: "DELETE" });
+    enqueue({ key: "error-del:" + id, url: "/api/app?action=errors&client_id=" + encodeURIComponent(id), method: "DELETE" }, defer);
   }
 
-  function queueSim(date) {
+  function queueSim(date, defer=false) {
     if (!date || typeof S.sim[date] !== "number") return;
     const ts = Date.now();
     S.ts.sims[date] = ts;
     save();
     enqueue({
-      key: "sim:" + date, url: "/api/sims", method: "POST",
+      key: "sim:" + date, url: "/api/app?action=sims", method: "POST",
       body: { date: date, hits: S.sim[date], total: 50, seconds: 0, updated_at: new Date(ts).toISOString() },
-    });
+    }, defer);
   }
 
   let flushing = false;
@@ -787,9 +1084,10 @@ const BACKLOG = [
     if (!navigator.onLine) { setSyncState("Sem conexão — salvo no aparelho"); return; }
     flushing = true;
     try {
-      let queue = readQueue();
-      if (queue.length) setSyncState("Sincronizando…");
-      while (queue.length) {
+      if (readQueue().length) setSyncState("Sincronizando…");
+      while (true) {
+        const queue = readQueue();
+        if (!queue.length) break;
         const op = queue[0];
         let response;
         try {
@@ -807,8 +1105,7 @@ const BACKLOG = [
           setSyncState("Servidor indisponível — tento de novo");
           return;
         }
-        queue.shift();
-        writeQueue(queue);
+        writeQueue(readQueue().filter((x) => (op.id ? x.id !== op.id : x.key !== op.key)));
       }
       setSyncState("Salvo na nuvem");
     } finally {
@@ -847,12 +1144,20 @@ const BACKLOG = [
       S.sim[r.date] = r.hits;
       S.ts.sims[r.date] = r.updated_ms;
     });
+
+    S.lessons = S.lessons || {};
+    (data.lessons || []).forEach((r) => {
+      S.lessons[r.date] = Object.assign({}, S.lessons[r.date], { hits: r.hits, total: r.total, seconds: r.seconds });
+    });
+    (data.lessonDays || []).forEach((r) => {
+      S.lessons[r.date] = Object.assign({}, S.lessons[r.date], { completed: r.completed, sections_read: r.sections_read });
+    });
   }
 
   async function hydrate() {
     let response;
     try {
-      response = await fetch("/api/state", { headers: { accept: "application/json" } });
+      response = await fetch("/api/app?action=state", { headers: { accept: "application/json" } });
     } catch (err) {
       setSyncState("Sem conexão — salvo no aparelho");
       return null;
@@ -883,9 +1188,9 @@ const BACKLOG = [
     Object.keys(S.notes).forEach((d) => { if (S.notes[d]) dates.add(d); });
     Object.keys(S.checkin).forEach((d) => { if (S.checkin[d]) dates.add(d); });
 
-    dates.forEach((date) => { if (!remoteDates.has(date)) queueProgress(date); });
-    S.errors.forEach((e) => { if (!remoteErrors.has(e.id)) queueError(e); });
-    Object.keys(S.sim).forEach((date) => { if (!remoteSims.has(date)) queueSim(date); });
+    dates.forEach((date) => { if (!remoteDates.has(date)) queueProgress(date, true); });
+    S.errors.forEach((e) => { if (!remoteErrors.has(e.id)) queueError(e, true); });
+    Object.keys(S.sim).forEach((date) => { if (!remoteSims.has(date)) queueSim(date, true); });
 
     await flushQueue();
     if (!readQueue().length) localStorage.setItem(IMPORT_KEY, "1");
@@ -919,9 +1224,16 @@ const BACKLOG = [
 
   /* ---------------- events ---------------- */
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close]");
+    const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close],[data-lesson],[data-read-section],[data-lesson-jump],[data-q-choice],[data-answer],[data-next-q],[data-retry-wrong]");
     if (!t) return;
 
+    if (t.dataset.lesson) return openLesson(t.dataset.lesson);
+    if (t.dataset.readSection) return toggleSection(t.dataset.readSection);
+    if (t.dataset.lessonJump) return jumpFirstUnread();
+    if (t.dataset.qChoice !== undefined) { LESSON_UI.chosen = parseInt(t.dataset.qChoice, 10); renderQuestionBox(); return; }
+    if (t.dataset.answer) return answerCurrent();
+    if (t.dataset.nextQ) return nextQuestion();
+    if (t.dataset.retryWrong) return retryWrong();
     if (t.dataset.open) return openDay(t.dataset.open);
     if (t.dataset.nav) return go(t.dataset.nav);
     if (t.dataset.disc) {
