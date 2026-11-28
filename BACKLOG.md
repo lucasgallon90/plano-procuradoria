@@ -24,6 +24,7 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 6. **P1 · Correções de UI e tema claro/escuro** — UX (auditoria e spec) e Engenheiro (execução) — deploy em 29/11, a partir das 18:00 BRT.
    Aceite: bugs P0/P1 da auditoria corrigidos nos dois temas, em 390 e 768 px; seletor Sistema/Claro/Escuro com persistência no aparelho, sem piscar no carregamento e com `theme-color` atualizado; bug do caderno ao encerrar o simulado incluído no mesmo lote.
    Não pode quebrar: simulado de 29/11, login, progresso, import, fila offline; nada de biblioteca nova.
+   Estado (29/11): auditoria entregue — 1 P0, 13 P1, 11 P2 em `ui-audit-29-11.md`. P0-1 é do tema em WIP (input invisível no login escuro). Hotfix separado antes do simulado cobre P1-3 (cronômetro na topbar), P1-4 (encerrar no zero), P1-5 (Revisar na Q50) e P1-13 (retomada). Fora do lote das 18:00: P2-4, P2-5, P2-9, P2-11, P2-2 e P2-10.
 
 Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico de simulados — entram depois que a cadência de conteúdo estabilizar.
 
