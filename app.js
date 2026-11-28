@@ -809,12 +809,14 @@ const BACKLOG = [
     { s: "done", w: "Hoje", t: "Simulado de domingo com 50 questões", d: "50 questões conferidas, uma por vez, 2h30, correção com base legal, placar por disciplina, erros no caderno e retomada após recarregar." },
     { s: "done", w: "Hoje", t: "Relógio fixo e fim automático do simulado", d: "O tempo fica na barra do topo enquanto você rola; ao zerar, a prova encerra sozinha, bloqueia as alternativas e abre o resultado." },
     { s: "done", w: "Hoje", t: "Retomar simulado com o tempo certo", d: "O cartão mostra quantas questões já foram respondidas e quanto resta, e o botão vira “Retomar simulado”." },
+    { s: "done", w: "Hoje", t: "Tema claro, escuro e do sistema", d: "Seletor no menu, preferência guardada no aparelho, sem piscada ao carregar e barra do navegador combinando." },
+    { s: "done", w: "Hoje", t: "Caderno atualiza ao encerrar o simulado", d: "Os erros do simulado aparecem no Caderno e no selo assim que a correção termina, sem recarregar." },
     { s: "next", w: "Pr\u00f3ximo", t: "Flashcards com repetição espaçada", d: "Cartões gerados dos erros, voltando em 1, 3, 7, 15 e 30 dias." },
     { s: "next", w: "Pr\u00f3ximo", t: "Placar por tópico", d: "Acerto por assunto, para achar o buraco antes da prova." },
     { s: "idea", w: "Depois", t: "Histórico de simulados", d: "Evolução por disciplina e gráfico simples em SVG." },
     { s: "idea", w: "Depois", t: "Modo offline (PWA) com login", d: "Abrir sem rede; login e fila precisam funcionar offline." },
     { s: "idea", w: "Depois", t: "Metas semanais e notificações", d: "Lembrete no horário que ela escolher, sem e-mail." },
-    { s: "idea", w: "Depois", t: "Modo escuro e exportar PDF", d: "Tema manual, ajuste de fonte e o dia ou a semana em PDF." },
+    { s: "idea", w: "Depois", t: "Ajuste de fonte e exportar PDF", d: "Tamanho de letra e o dia ou a semana em PDF." },
     { s: "idea", w: "Depois", t: "Redação e peça processual", d: "Treino corrigido da Prova Prática, com estrutura e critérios." },
     { s: "idea", w: "Depois", t: "Plano B e comparador de nota de corte", d: "Redistribuir blocos perdidos e comparar o desempenho com a nota de corte estimada." },
   ];
@@ -1195,6 +1197,16 @@ const BACKLOG = [
       S.sim[SIM_DATE] = result.hits;
       delete S.simPicks[SIM_DATE];
       S.timer = null;
+      /* O encerramento grava os erros no servidor; espelha agora para o Caderno e o selo */
+      const justWrong = (result.questions || []).filter((q) => q.choice !== null && q.choice !== undefined && !q.correct);
+      if (justWrong.length) {
+        S.errors = S.errors.filter((e) => !justWrong.some((w) => w.id === e.id));
+        const now = Date.now();
+        justWrong.forEach((q) => S.errors.push({
+          id: q.id, data: SIM_DATE, disc: q.discipline, tema: q.stem, motivo: "Simulado",
+          obs: q.explanation + (q.law ? "\n\nBase legal: " + q.law : ""), ts: now,
+        }));
+      }
       save();
       renderChrome();
       SIM_UI.finishing = false;
@@ -1599,6 +1611,24 @@ const BACKLOG = [
     try { localStorage.setItem(KEY + ".collapsed", app.classList.contains("collapsed") ? "1" : "0"); } catch (e) {}
   });
   try { if (localStorage.getItem(KEY + ".collapsed") === "1") app.classList.add("collapsed"); } catch (e) {}
+
+  /* tema */
+  const themeSwitch = $("#themeSwitch");
+  if (themeSwitch && window.PrumoTheme) {
+    const paintTheme = () => {
+      const p = PrumoTheme.pref();
+      themeSwitch.querySelectorAll("[data-theme-set]").forEach((b) =>
+        b.setAttribute("aria-pressed", String(b.dataset.themeSet === p))
+      );
+    };
+    themeSwitch.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-theme-set]");
+      if (!b) return;
+      PrumoTheme.set(b.dataset.themeSet);
+      paintTheme();
+    });
+    paintTheme();
+  }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 
   /* boot */

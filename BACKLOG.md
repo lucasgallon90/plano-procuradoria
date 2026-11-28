@@ -19,7 +19,7 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 4. **P2 · QA de lançamento e backup real** — QA — 30/11.
    Aceite: relatório de login, progresso após limpar `localStorage`, import repetido, aula em 390 px e export; cron de 29/11 gerou dump com SHA-256 e restore em schema descartável.
    Não pode quebrar: nada — só leitura, sem deploy e sem tocar em `day_progress`/`wrong_answers`.
-5. **P2 · Registro de deploy** — Engenheiro — 29/11.
+6. **P2 · Registro de deploy** — Engenheiro — 29/11.
    Aceite: `deploy-log.md` criado, com `bea2503` como primeira linha.
    Não pode quebrar: nada de dado pessoal além do primeiro nome.
 6. **P1 · Correções de UI e tema claro/escuro** — UX (auditoria e spec) e Engenheiro (execução) — deploy em 29/11, a partir das 18:00 BRT.
@@ -53,6 +53,13 @@ Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico 
 - **Conta de teste em produção** (`teste.sim@example.com`). QA limpou os dados (erros, sessões e tentativas zerados), mas a conta segue cadastrada. Remover quando o QA confirmar que não precisa mais dela. Em 29/11 a conta não constava mais.
 - **Auditoria de UI gravou no caderno real** — um erro de Constitucional de 28/11, removido com aprovação do Lucas. Regra para as próximas: auditar sempre em conta de teste, nunca na conta da Mariana.
 - **Retomada do simulado só no mesmo aparelho** — respostas ficam no `localStorage`; não há tabela de respostas no servidor. Aceito por ora; vira item se ela reclamar.
+
+
+## Ciclo de UI — 29/11
+
+**P0 · Tema e correções da auditoria** — Engenheiro — deploy 29/11, 18:05 BRT.
+Aceite: P0-1 (inputs legíveis no escuro), P1-1 (aviso sem estouro), P1-2 (URL da jurisprudência), P1-6 (contraste --on-bad/--on-ok), P1-7 (alvos de 48 px), P1-9/P1-10 (tema e brand-ink no login), P1-11 (impressão clara) e tema em login, senha, setup e migrar; teste 390/768 nos dois temas.
+Não pode quebrar: simulado do hotfix, login, progresso, import, fila offline.
 
 ## No ar
 - **Login e progresso no banco** — E-mail e senha, sessão de 30 dias. Progresso, erros, aulas e simulados no Postgres e de volta em qualquer aparelho.

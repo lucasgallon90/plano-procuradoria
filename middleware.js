@@ -4,6 +4,7 @@ const COOKIE = "prumo_session";
 const PUBLIC = new Set([
   "/login.html",
   "/setup.html",
+  "/theme.js",
   "/robots.txt",
   "/favicon.ico",
   "/api/auth/status",

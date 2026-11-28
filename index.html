@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0f1b2d">
 <title>Prumo · estudos para concursos</title>
 <meta name="description" content="Prumo: plataforma de estudos para concursos, com plano diário, simulados e revisão espaçada.">
+<script src="theme.js"></script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -59,6 +60,11 @@
       <div class="mini-progress">
         <div class="mini-progress-top"><span>Progresso</span><strong id="sidePct">0%</strong></div>
         <div class="bar"><i id="sideBar" style="width:0%"></i></div>
+      </div>
+      <div class="theme-switch" id="themeSwitch" role="group" aria-label="Tema da interface">
+        <button type="button" data-theme-set="system" aria-pressed="true">Sistema</button>
+        <button type="button" data-theme-set="light" aria-pressed="false">Claro</button>
+        <button type="button" data-theme-set="dark" aria-pressed="false">Escuro</button>
       </div>
       <button class="collapse-btn" id="collapseBtn" aria-label="Recolher menu">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>

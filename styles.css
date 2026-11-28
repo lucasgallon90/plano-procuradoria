@@ -3,11 +3,18 @@
   --line:#dde5ef; --brand:#1d4ed8; --brand-ink:#ffffff; --ok:#0f766e; --warn:#b45309; --bad:#b91c1c;
   --shadow:0 1px 2px rgba(15,27,45,.06),0 8px 24px rgba(15,27,45,.06);
   --radius:16px; --side:264px; --tap:48px;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#0b1220; --surface:#121b2b; --surface-2:#182338; --ink:#eaf0f8; --ink-2:#a9b7cc;
+  --line:#243149; --brand:#7aa2ff; --brand-ink:#0b1220; --ok:#5eead4; --warn:#fbbf24; --bad:#fca5a5;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+  color-scheme:dark;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#0b1220; --surface:#121b2b; --surface-2:#182338; --ink:#eaf0f8; --ink-2:#a9b7cc;
+  :root:not([data-theme]){ --bg:#0b1220; --surface:#121b2b; --surface-2:#182338; --ink:#eaf0f8; --ink-2:#a9b7cc;
     --line:#243149; --brand:#7aa2ff; --brand-ink:#0b1220; --ok:#5eead4; --warn:#fbbf24; --bad:#fca5a5;
-    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35); }
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35); color-scheme:dark; }
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -52,6 +59,10 @@ a{color:var(--brand)}
 .badge{margin-left:auto;background:var(--bad);color:#fff;border-radius:999px;font-size:11px;font-style:normal;padding:1px 7px}
 .dot{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--brand)}
 .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:12px;padding-top:12px}
+.theme-switch{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:4px}
+.theme-switch button{min-height:48px;border:0;border-radius:9px;background:transparent;color:var(--ink-2);font-size:13px;font-weight:600;cursor:pointer;padding:0 6px}
+.theme-switch button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(15,27,45,.12)}
+.theme-switch button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .mini-progress{display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--surface-2);border-radius:12px}
 .mini-progress-top{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-2)}
 .mini-progress-top strong{color:var(--ink)}
@@ -69,6 +80,7 @@ a{color:var(--brand)}
   .app.collapsed .brand-text,
   .app.collapsed .nav-item span,
   .app.collapsed .mini-progress,
+  .app.collapsed .theme-switch,
   .app.collapsed .collapse-btn span,
   .app.collapsed .badge,
   .app.collapsed .dot{display:none}
