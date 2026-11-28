@@ -13,6 +13,7 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 3. **P1 · Jurisprudência verificada de 29/11 a 13/12** — Curador — 02/12.
    Aceite: 3 teses por tema, com tribunal, processo, info/data e link; “não confirmado” onde não houver.
    Não pode quebrar: teses de 28/11; nenhuma credencial em JSON.
+   Estado (28/11): entregue pelo Curador — 12 JSONs de 29/11 a 13/12, 51 teses, 20 lacunas “não confirmado”. Falta o Engenheiro converter para `conteudo/*.json` e substituir a tese de 28/11 da ADI 7.783/PE pelo texto corrigido.
 4. **P2 · QA de lançamento e backup real** — QA — 30/11.
    Aceite: relatório de login, progresso após limpar `localStorage`, import repetido, aula em 390 px e export; cron de 29/11 gerou dump com SHA-256 e restore em schema descartável.
    Não pode quebrar: nada — só leitura, sem deploy e sem tocar em `day_progress`/`wrong_answers`.
