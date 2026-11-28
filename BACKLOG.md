@@ -2,6 +2,26 @@
 
 Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.app (login por e-mail e senha).
 
+## Fila priorizada — 28/11 a 06/12
+
+1. **P0 · Simulado de domingo com 50 questões** — Engenheiro — 29/11, 07:30 (BRT).
+   Aceite: no dia 29/11 o simulado abre 50 questões na distribuição de `edital-fatos.md` (8 Português; 5 em cada uma das 6 específicas; 2 em cada uma das 5 restantes; +1 Português e +1 Trabalho), uma por vez, 2h30 cronometradas, correção com base legal, placar por disciplina e total, resultado em `study_sessions` (`kind=simulado`, total 50); recarregar não perde resposta; 390 px.
+   Não pode quebrar: login e sessão, progresso de 28/11, fila offline, export, import de aulas, placar manual antigo.
+2. **P1 · Aula de 30/11 no ar, e uma por dia depois** — Engenheiro (import de dados, não é deploy de feature) — 30/11, 06:00.
+   Aceite: JSON do dia com 2 módulos, ≥6 seções, 20 questões com explicação e base legal, ≥3 teses por módulo com fonte completa; import rodado duas vezes não duplica.
+   Não pode quebrar: 28/11, `IMPORT_TOKEN`, retificação 03/2026 (item 15 de Municipal excluído).
+3. **P1 · Jurisprudência verificada de 29/11 a 13/12** — Curador — 02/12.
+   Aceite: 3 teses por tema, com tribunal, processo, info/data e link; “não confirmado” onde não houver.
+   Não pode quebrar: teses de 28/11; nenhuma credencial em JSON.
+4. **P2 · QA de lançamento e backup real** — QA — 30/11.
+   Aceite: relatório de login, progresso após limpar `localStorage`, import repetido, aula em 390 px e export; cron de 29/11 gerou dump com SHA-256 e restore em schema descartável.
+   Não pode quebrar: nada — só leitura, sem deploy e sem tocar em `day_progress`/`wrong_answers`.
+5. **P2 · Registro de deploy** — Engenheiro — 29/11.
+   Aceite: `deploy-log.md` criado, com `bea2503` como primeira linha.
+   Não pode quebrar: nada de dado pessoal além do primeiro nome.
+
+Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico de simulados — entram depois que a cadência de conteúdo estabilizar.
+
 ## No ar
 - **Login e progresso no banco** — E-mail e senha, sessão de 30 dias. Progresso, erros, aulas e simulados no Postgres e de volta em qualquer aparelho.
 - **Aula completa por dia** — Leitor com módulos, seções recolhíveis, exemplos, jurisprudência conferida e progresso por seção.
