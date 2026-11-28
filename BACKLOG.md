@@ -22,7 +22,8 @@ Público: uma usuária, no celular e no tablet. Meta: ficar no nível das melhor
 - Código do site: `index.html`, `styles.css`, `app.js`, `data.js` (este é gerado).
 - Gerador do cronograma: `/var/lib/openbot/OpenBot/Shared/planos-procuradoria/gen_plano.py` (tópicos do edital em `topicos.json`).
 - Testar: `python3 -m http.server 8765` na pasta do site; abrir no navegador e clicar em todas as abas, no celular e no desktop.
-- Publicar: commit na `main`; o workflow do GitHub Pages publica sozinho quando o Pages estiver habilitado no repositório.
+- Publicar (produção): `npx vercel deploy --prod --yes --token "$(cat <caminho do VERCEL_TOKEN>)"` numa pasta com `.vercel/project.json` do projeto `revisao-fundatec-1108`. Link público: https://revisao-fundatec-1108.vercel.app. O `vercel.json` reescreve qualquer caminho para `index.html`.
+- O repositório no GitHub é a fonte; a Vercel recebe o conteúdo de `site/` (index.html, styles.css, app.js, data.js).
 - Antes de qualquer push: `node --check app.js`, testar as 6 abas, testar em largura de 360 px.
 
 ## Fila
