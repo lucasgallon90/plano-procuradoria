@@ -515,7 +515,7 @@ const BACKLOG = [
       '<div class="section-head"><h2>Seus dados</h2></div>' +
       '<div class="card" style="padding:16px;margin-bottom:12px">' +
       '<p class="b-text">Login, progresso, erros e simulados ficam no seu banco, no servidor. O aparelho guarda uma cópia para abrir sem sinal; a fila sobe quando a rede volta.</p>' +
-      '<div class="btn-row" style="margin-top:10px"><a class="btn ghost" href="/api/export">Baixar meus dados</a><a class="btn ghost" href="/senha.html">Trocar senha</a><button class="btn danger" type="button" id="eraseBtn">Apagar conta</button></div></div>' +
+      '<div class="btn-row" style="margin-top:10px"><a class="btn ghost" href="/api/export">Baixar meus dados</a><a class="btn ghost" href="/senha.html">Trocar senha</a><label class="btn ghost" for="importFile">Importar progresso</label><input id="importFile" type="file" accept=".json,application/json" hidden><button class="btn danger" type="button" id="eraseBtn">Apagar conta</button></div></div>' +
       '<div class="section-head"><h2>Sugestões</h2></div>' +
       '<div class="card" style="padding:16px;margin-bottom:12px">' +
       '<p class="b-text">Sua ideia vai por e-mail para o assistente. Ele analisa todo dia se dá para implementar com segurança e qualidade, e responde.</p>' +
@@ -560,6 +560,37 @@ const BACKLOG = [
         "&body=" + encodeURIComponent(body);
       $("#sugList").innerHTML = sugListHTML();
       ev.target.reset();
+    });
+
+    $("#importFile").addEventListener("change", async (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data || typeof data !== "object") throw new Error("formato");
+        if (!confirm("Importar este progresso para a sua conta? Ele entra como o mais recente.")) return;
+        Object.assign(S.done, data.done || {});
+        Object.assign(S.notes, data.notes || {});
+        Object.assign(S.checkin, data.checkin || {});
+        Object.assign(S.sim, data.sim || {});
+        (data.errors || []).forEach((e) => {
+          const id = e.id && /^[0-9a-f-]{36}$/i.test(e.id) ? e.id : newId();
+          if (!S.errors.some((x) => x.id === id)) S.errors.push(Object.assign({}, e, { id: id, ts: e.ts || Date.now() }));
+        });
+        const dates = new Set();
+        Object.keys(data.done || {}).forEach((k) => { if (data.done[k]) dates.add(k.split("#")[0]); });
+        Object.keys(data.notes || {}).forEach((d) => { if (data.notes[d]) dates.add(d); });
+        Object.keys(data.checkin || {}).forEach((d) => { if (data.checkin[d]) dates.add(d); });
+        save();
+        dates.forEach((d) => queueProgress(d));
+        S.errors.forEach((e) => queueError(e));
+        Object.keys(S.sim).forEach((d) => queueSim(d));
+        go(currentView());
+        alert("Progresso importado. Sincronizando com o servidor.");
+      } catch (err) {
+        alert("Arquivo inválido. Use o JSON baixado na página antiga.");
+      }
+      ev.target.value = "";
     });
 
     $("#eraseBtn").addEventListener("click", async () => {
