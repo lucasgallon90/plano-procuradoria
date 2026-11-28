@@ -433,18 +433,181 @@ async function postAnswer(req, res, user) {
   }
 }
 
+async function getSimulado(req, res, user) {
+  if (!only(req, res, ["GET"])) return;
+  const date = String(req.query?.date || "");
+  if (!isDate(date)) return json(res, 400, { error: "date" });
+  try {
+    const [rows, sessionRows] = await Promise.all([
+      sql`
+        select q.id, q.number, q.discipline, q.stem, q.alternatives, q.answer_index, q.explanation, q.law,
+               a.last_choice, a.last_correct, a.attempts
+        from public.lesson_questions q
+        left join public.question_attempts a on a.question_id = q.id and a.user_id = ${user.user_id}
+        where q.date = ${date} and q.active = true
+        order by q.number
+      `,
+      sql`
+        select hits, total, seconds, breakdown, finished_at
+        from public.study_sessions
+        where user_id = ${user.user_id} and client_id = ${"sim-" + date}
+      `,
+    ]);
+    const session = sessionRows[0] || null;
+    const finished = Boolean(session && session.finished_at);
+    const questions = rows.map((q) => {
+      const choice = q.last_choice === null || q.last_choice === undefined ? null : q.last_choice;
+      const out = {
+        id: q.id, number: q.number, discipline: q.discipline, stem: q.stem,
+        alternatives: arr(q.alternatives), choice, answered: choice !== null, attempts: q.attempts || 0,
+      };
+      if (finished) {
+        out.answer_index = q.answer_index;
+        out.explanation = q.explanation;
+        out.law = q.law || "";
+        out.correct = Boolean(q.last_correct);
+      }
+      return out;
+    });
+    json(res, 200, {
+      date, prepared: questions.length > 0, finished, totalQuestions: questions.length,
+      questions, session,
+    });
+  } catch (err) {
+    console.error("simulado_get", err.message);
+    json(res, 503, { error: "database_unavailable" });
+  }
+}
+
+async function postSimAnswer(req, res, user) {
+  if (!only(req, res, ["POST"])) return;
+  if (!sameOrigin(req)) return json(res, 403, { error: "origin" });
+  const input = body(req);
+  const choice = parseInt(input.choice, 10);
+  if (!input.question_id || choice < 0 || choice > 3) return json(res, 400, { error: "payload" });
+  try {
+    const rows = await sql`
+      select id, to_char(date, 'YYYY-MM-DD') as date, answer_index
+      from public.lesson_questions where id = ${input.question_id} and active = true
+    `;
+    if (!rows.length) return json(res, 404, { error: "question" });
+    const q = rows[0];
+    const session = await sql`
+      select finished_at from public.study_sessions
+      where user_id = ${user.user_id} and client_id = ${"sim-" + q.date}
+    `;
+    if (session[0] && session[0].finished_at) return json(res, 409, { error: "finalizado" });
+
+    const existing = await sql`
+      select attempts, history from public.question_attempts where user_id = ${user.user_id} and question_id = ${q.id}
+    `;
+    const history = arr(existing[0]?.history || []);
+    const correct = choice === q.answer_index;
+    history.push({ choice, correct, at: new Date().toISOString() });
+    const attempts = (existing[0]?.attempts || 0) + 1;
+    await sql`
+      insert into public.question_attempts (user_id, question_id, attempts, last_choice, last_correct, history, updated_at)
+      values (${user.user_id}, ${q.id}, ${attempts}, ${choice}, ${correct}, ${JSON.stringify(history)}::jsonb, now())
+      on conflict (user_id, question_id) do update
+        set attempts = excluded.attempts, last_choice = excluded.last_choice, last_correct = excluded.last_correct,
+            history = excluded.history, updated_at = now()
+    `;
+    json(res, 200, { ok: true, choice });
+  } catch (err) {
+    console.error("sim_answer", err.message);
+    json(res, 503, { error: "database_unavailable" });
+  }
+}
+
+async function postSimFinish(req, res, user) {
+  if (!only(req, res, ["POST"])) return;
+  if (!sameOrigin(req)) return json(res, 403, { error: "origin" });
+  const input = body(req);
+  if (!isDate(input.date)) return json(res, 400, { error: "date" });
+  const seconds = Math.max(0, Math.min(86400, parseInt(input.seconds, 10) || 0));
+
+  try {
+    const questions = await sql`
+      select id, number, discipline, stem, alternatives, answer_index, explanation, law
+      from public.lesson_questions
+      where date = ${input.date} and active = true
+      order by number
+    `;
+    if (!questions.length) return json(res, 404, { error: "sem_questoes" });
+
+    const attempts = await sql`
+      select question_id, last_choice, last_correct from public.question_attempts where user_id = ${user.user_id}
+    `;
+    const map = new Map(attempts.map((a) => [a.question_id, a]));
+    const breakdown = {};
+    let hits = 0;
+    const corrections = questions.map((q) => {
+      const a = map.get(q.id);
+      const correct = Boolean(a && a.last_correct);
+      if (correct) hits++;
+      if (!breakdown[q.discipline]) breakdown[q.discipline] = { total: 0, hits: 0 };
+      breakdown[q.discipline].total++;
+      if (correct) breakdown[q.discipline].hits++;
+      return {
+        id: q.id, number: q.number, discipline: q.discipline, stem: q.stem,
+        alternatives: arr(q.alternatives), answer_index: q.answer_index, explanation: q.explanation, law: q.law || "",
+        choice: a ? a.last_choice : null, correct,
+      };
+    });
+
+    const total = questions.length;
+    const rows = await sql`
+      insert into public.study_sessions
+        (user_id, client_id, date, kind, title, total, hits, seconds, breakdown, finished_at, updated_at)
+      values
+        (${user.user_id}, ${"sim-" + input.date}, ${input.date}, 'simulado', 'Simulado', ${total}, ${hits}, ${seconds}, ${JSON.stringify(breakdown)}::jsonb, now(), now())
+      on conflict (user_id, client_id) do update
+        set total = excluded.total, hits = excluded.hits, seconds = excluded.seconds,
+            breakdown = excluded.breakdown, finished_at = coalesce(public.study_sessions.finished_at, now()),
+            updated_at = now()
+      returning id, finished_at
+    `;
+    const sessionId = rows[0].id;
+
+    for (const q of corrections) {
+      if (q.choice === null || q.choice === undefined || q.correct) continue;
+      await sql`
+        insert into public.wrong_answers
+          (user_id, client_id, session_id, date, discipline, question, chosen, answer, explanation, reason, note, updated_at)
+        values
+          (${user.user_id}, ${q.id}, ${sessionId}, ${input.date}, ${q.discipline}, ${q.stem}, ${q.choice}, ${q.answer_index},
+           ${q.explanation}, 'Simulado', ${(q.explanation + (q.law ? "\n\nBase legal: " + q.law : ""))}, now())
+        on conflict (user_id, client_id) do update
+          set chosen = excluded.chosen, answer = excluded.answer, explanation = excluded.explanation,
+              note = excluded.note, updated_at = now()
+      `;
+    }
+
+    json(res, 200, {
+      ok: true, hits, total, seconds, breakdown, questions: corrections,
+      finished_at: rows[0].finished_at,
+    });
+  } catch (err) {
+    console.error("sim_finish", err.message);
+    json(res, 503, { error: "database_unavailable" });
+  }
+}
+
 async function importLesson(req, res) {
   if (!only(req, res, ["POST"])) return;
   const allowed = importAllowed(req);
   if (!allowed.ok) return json(res, allowed.status, { error: allowed.status === 503 ? "import_desativado" : "unauthorized" });
 
   const input = body(req);
-  if (!isDate(input.date) || !Array.isArray(input.modules) || !Array.isArray(input.questions)) {
+  const isSim = input.kind === "simulado" || (!Array.isArray(input.modules) && Array.isArray(input.questions));
+  if (!isDate(input.date) || !Array.isArray(input.questions)) {
     return json(res, 400, { error: "payload" });
   }
-  if (!input.modules.length) return json(res, 400, { error: "modules" });
+  if (isSim && !input.questions.length) return json(res, 400, { error: "questions" });
+  if (!isSim && !Array.isArray(input.modules)) return json(res, 400, { error: "modules" });
+  if (!isSim && !input.modules.length) return json(res, 400, { error: "modules" });
 
-  const modules = input.modules.map((m, i) => ({
+  const modules = isSim ? [] : input.modules.map((m, i) => ({
     slug: m.slug ? slugify(m.slug) : slugify(m.title),
     discipline: String(m.discipline || "").slice(0, 120),
     title: String(m.title || "").slice(0, 200),
@@ -452,7 +615,7 @@ async function importLesson(req, res) {
     sections: Array.isArray(m.sections) ? m.sections : [],
     position: i,
   }));
-  if (modules.some((m) => !m.slug || !m.title || !m.discipline || !m.sections.length)) {
+  if (!isSim && modules.some((m) => !m.slug || !m.title || !m.discipline || !m.sections.length)) {
     return json(res, 400, { error: "module_invalido" });
   }
 
@@ -517,7 +680,7 @@ async function importLesson(req, res) {
     }
     await client.query("commit");
     json(res, 200, {
-      ok: true, date: input.date,
+      ok: true, date: input.date, kind: isSim ? "simulado" : "aula",
       modules: modules.length,
       sections: modules.reduce((n, m) => n + m.sections.length, 0),
       questions: questions.length,
@@ -549,6 +712,9 @@ export default async function handler(req, res) {
     case "lesson": return getLesson(req, res, user);
     case "lesson-progress": return postLessonProgress(req, res, user);
     case "answer": return postAnswer(req, res, user);
+    case "simulado": return getSimulado(req, res, user);
+    case "sim-answer": return postSimAnswer(req, res, user);
+    case "sim-finish": return postSimFinish(req, res, user);
     default: return json(res, 404, { error: "action" });
   }
 }

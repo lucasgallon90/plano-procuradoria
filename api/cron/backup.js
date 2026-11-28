@@ -48,7 +48,8 @@ create table sessions (
 create table study_sessions (
   id uuid primary key, user_id uuid not null references users(id), client_id text not null,
   date date not null, kind text not null, title text not null, total int not null, hits int not null,
-  seconds int not null, created_at timestamptz not null, updated_at timestamptz not null
+  seconds int not null, breakdown jsonb, finished_at timestamptz,
+  created_at timestamptz not null, updated_at timestamptz not null
 );
 create table wrong_answers (
   id uuid primary key, user_id uuid not null references users(id), client_id text not null,
@@ -84,7 +85,7 @@ async function readTables() {
   const [users, sessions, study_sessions, wrong_answers, day_progress, lessons, lessonSections, lessonQuestions, questionAttempts, lessonProgress] = await Promise.all([
     sql`select id, email, password_hash, created_at, updated_at from public.users order by id`,
     sql`select id, user_id, token_hash, expires_at, created_at from public.sessions order by id`,
-    sql`select id, user_id, client_id, to_char(date, 'YYYY-MM-DD') as date, kind, title, total, hits, seconds, created_at, updated_at from public.study_sessions order by id`,
+    sql`select id, user_id, client_id, to_char(date, 'YYYY-MM-DD') as date, kind, title, total, hits, seconds, breakdown, finished_at, created_at, updated_at from public.study_sessions order by id`,
     sql`select id, user_id, client_id, session_id, to_char(date, 'YYYY-MM-DD') as date, discipline, question, chosen, answer, explanation, reason, note, created_at, updated_at from public.wrong_answers order by id`,
     sql`select user_id, to_char(date, 'YYYY-MM-DD') as date, blocks_done, minutes, notes, checkin, updated_at from public.day_progress order by date`,
     sql`select id, to_char(date, 'YYYY-MM-DD') as date, module_slug, title, discipline, jurisprudence, position, created_at, updated_at from public.lessons order by date, module_slug`,

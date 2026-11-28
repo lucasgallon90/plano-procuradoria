@@ -89,7 +89,8 @@ create table if not exists sessions (
 create table if not exists study_sessions (
   id uuid primary key, user_id uuid not null references users(id), client_id text not null,
   date date not null, kind text not null, title text not null, total int not null, hits int not null,
-  seconds int not null, created_at timestamptz not null, updated_at timestamptz not null
+  seconds int not null, breakdown jsonb, finished_at timestamptz,
+  created_at timestamptz not null, updated_at timestamptz not null
 );
 create table if not exists wrong_answers (
   id uuid primary key, user_id uuid not null references users(id), client_id text not null,

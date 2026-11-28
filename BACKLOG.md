@@ -35,10 +35,10 @@ Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico 
 - **Progresso, caderno de erros e exportação** — Blocos, anotações, erros por disciplina e motivo; exportação completa em JSON.
 - **Check-in e lembrete** — Botão envia o check-in do dia por e-mail. Sem check-in, o agente lembra no dia seguinte.
 - **Revisão de 15 dias** — Três datas no calendário e a bateria com as disciplinas do período e os erros.
+- **Simulado de domingo com 50 questões** — 50 questões conferidas, uma por vez, 2h30, correção com base legal, placar por disciplina, erros no caderno e retomada após recarregar.
 
 ## Em seguida
 - **Publicar as aulas dos próximos dias** — 28/11 já está no ar; os demais dias mostram “em preparação” até o JSON chegar.
-- **Simulado de domingo com 50 questões no app** — O domingo tem cronômetro e placar, mas ainda não tem as 50 questões dentro da plataforma.
 - **Flashcards com repetição espaçada** — Cartões gerados dos erros, voltando em 1, 3, 7, 15 e 30 dias.
 - **Placar por tópico** — Acerto por assunto, para achar o buraco antes da prova.
 

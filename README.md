@@ -48,6 +48,7 @@ Cabeçalho `x-import-token: <IMPORT_TOKEN>` e `Content-Type: application/json`.
 - O endpoint limpa restos de `data-*` que vierem colados na explicação.
 - O token fica só na variável `IMPORT_TOKEN` da Vercel e em `Shared/planos-procuradoria/import-token` (600), nunca no repositório.
 - O arquivo do dia é `conteudo/AAAA-MM-DD.json`; um dia sem conteúdo mostra “em preparação”.
+- Simulado: `{"date":"AAAA-MM-DD","kind":"simulado","questions":[...]}` no mesmo endpoint; idempotente por `(date, number)`. O placar vai para `study_sessions` (`kind='simulado'`, `total`, `hits`, `breakdown`, `finished_at`).
 
 ## Rodar local
 

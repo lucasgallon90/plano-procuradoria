@@ -109,6 +109,7 @@
     progresso: ["Desempenho", "Onde você está"],
     novidades: ["Novidades", "Backlog e o que já entrou"],
     aula: ["Aula", "Conteúdo do dia"],
+    simulado: ["Simulado", "50 questões em 2h30"],
   };
 
   function go(name) {
@@ -180,7 +181,7 @@
     return (
       '<div class="card hero" style="margin-bottom:12px">' +
       '<div class="sim-head"><div><p class="kicker">Simulado cronometrado</p><div class="sim-clock" data-simclock="' + d.data + '">' + hms(s.tempo * 60) + "</div></div>" +
-      '<div class="btn-row"><button class="btn primary" data-simstart="' + d.data + '" data-min="' + s.tempo + '">' + ICON.play + " Iniciar 2h30</button></div></div>" +
+      '<div class="btn-row"><button class="btn primary" data-simstart="' + d.data + '" data-min="' + s.tempo + '">' + ICON.play + " Iniciar simulado</button></div></div>" +
       '<div class="dist-wrap"><table class="dist"><thead><tr><th>Disciplina</th><th>Questões</th></tr></thead><tbody>' + rows +
       '<tr><th>Total</th><th>' + s.questoes + "</th></tr></tbody></table></div>" +
       "<p class=\"b-text\"><strong>Critérios de aprovação:</strong> " + s.criterios.map(esc).join(" · ") + "</p>" +
@@ -793,7 +794,7 @@ const BACKLOG = [
     { s: "done", w: "Hoje", t: "Check-in e lembrete", d: "Botão envia o check-in do dia por e-mail. Sem check-in, o agente lembra no dia seguinte." },
     { s: "done", w: "Hoje", t: "Revisão de 15 dias", d: "Três datas no calendário e a bateria com as disciplinas do período e os erros." },
     { s: "next", w: "Pr\u00f3ximo", t: "Publicar as aulas dos próximos dias", d: "28/11 já está no ar; os demais dias mostram “em preparação” até o JSON chegar." },
-    { s: "next", w: "Pr\u00f3ximo", t: "Simulado de domingo com 50 questões no app", d: "O domingo tem cronômetro e placar, mas ainda não tem as 50 questões dentro da plataforma." },
+    { s: "done", w: "Hoje", t: "Simulado de domingo com 50 questões", d: "50 questões conferidas, uma por vez, 2h30, correção com base legal, placar por disciplina, erros no caderno e retomada após recarregar." },
     { s: "next", w: "Pr\u00f3ximo", t: "Flashcards com repetição espaçada", d: "Cartões gerados dos erros, voltando em 1, 3, 7, 15 e 30 dias." },
     { s: "next", w: "Pr\u00f3ximo", t: "Placar por tópico", d: "Acerto por assunto, para achar o buraco antes da prova." },
     { s: "idea", w: "Depois", t: "Histórico de simulados", d: "Evolução por disciplina e gráfico simples em SVG." },
@@ -973,7 +974,7 @@ const BACKLOG = [
 
   /* ---------------- timers ---------------- */
   function startTimer(k, minutes) {
-    S.timer = { k, end: Date.now() + minutes * 60000, min: minutes };
+    S.timer = { k, end: Date.now() + minutes * 60000, min: minutes, start: Date.now() };
     save();
     paintTimers();
   }
@@ -992,14 +993,245 @@ const BACKLOG = [
     $$("[data-simclock]").forEach((el) => {
       if (t && t.k === "sim:" + el.dataset.simclock) {
         const left = Math.max(0, t.end - Date.now());
-        const m = Math.floor(left / 60000);
-        const s = Math.floor((left % 60000) / 1000);
-        el.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+        el.textContent = left ? hms(Math.ceil(left / 1000)) : "00:00:00";
       }
     });
   }
   setInterval(paintTimers, 1000);
 
+  /* ---------------- simulado ---------------- */
+  let SIM = null;
+  let SIM_DATE = null;
+  const SIM_UI = { index: 0, saving: false };
+  const SIM_CACHE = {};
+  const LETTERS = ["A", "B", "C", "D"];
+
+  function simRemaining() {
+    if (!S.timer || S.timer.k !== "sim:" + SIM_DATE) return 150 * 60;
+    return Math.max(0, Math.ceil((S.timer.end - Date.now()) / 1000));
+  }
+
+  async function openSimulado(date) {
+    if (!date) return;
+    if (sheet.open) closeSheet();
+    setTitle("Simulado", "Carregando…");
+    view.innerHTML = '<div class="card" style="padding:20px"><p class="b-text">Carregando o simulado…</p></div>';
+    window.scrollTo({ top: 0, behavior: "auto" });
+
+    let data = SIM_CACHE[date];
+    if (!data) {
+      try {
+        const r = await fetch("/api/app?action=simulado&date=" + encodeURIComponent(date), { headers: { accept: "application/json" } });
+        if (r.status === 401) { location.replace("/login"); return; }
+        if (!r.ok) throw new Error("fetch");
+        data = await r.json();
+        SIM_CACHE[date] = data;
+      } catch (err) {
+        view.innerHTML = '<div class="card" style="padding:20px"><h2>Não consegui abrir o simulado agora</h2>' +
+          '<p class="b-text">Tente de novo em instantes.</p><button class="btn" data-nav="hoje">Voltar para Hoje</button></div>';
+        return;
+      }
+    }
+    SIM = data;
+    SIM_DATE = date;
+    SIM_UI.index = 0;
+    SIM_UI.saving = false;
+
+    if (!data.prepared) {
+      viewName = "simulado";
+      go("simulado");
+      return;
+    }
+
+    if (!data.finished) {
+      const timer = S.timer;
+      if (!timer || timer.k !== "sim:" + date) startTimer("sim:" + date, 150);
+      const first = data.questions.findIndex((q) => !q.answered);
+      SIM_UI.index = first >= 0 ? first : 0;
+    }
+    viewName = "simulado";
+    go("simulado");
+  }
+
+  function simQuestionHTML() {
+    if (!SIM) return "";
+    if (!SIM.questions.length) return '<p class="muted">Simulado em preparação.</p>';
+    const q = SIM.questions[SIM_UI.index];
+    if (!q) return "";
+    const selected = q.choice;
+    const alts = q.alternatives.map((text, i) =>
+      '<button type="button" class="q-alt' + (selected === i ? " is-selected" : "") + '" data-sim-choice="' + i + '">' +
+      '<span class="q-letter">' + LETTERS[i] + "</span><span>" + esc(text) + "</span></button>"
+    ).join("");
+    return '<div class="q-card sim-q"><p class="q-kicker">Questão ' + q.number + " de " + SIM.questions.length + " · " + esc(q.discipline) + "</p>" +
+      '<p class="q-stem">' + esc(q.stem) + "</p>" +
+      '<div class="q-alts">' + alts + "</div>" +
+      '<div class="btn-row sim-actions"><button class="btn" type="button" data-sim-prev="1"' + (SIM_UI.index === 0 ? " disabled" : "") + ">Anterior</button>" +
+      '<button class="btn primary" type="button" data-sim-next="1">' + (SIM_UI.index === SIM.questions.length - 1 ? "Revisar" : "Próxima") + "</button></div>" +
+      '<p class="mini" id="simSaveState">' + (selected !== null ? "Resposta salva." : "Escolha uma alternativa.") + "</p></div>";
+  }
+
+  function simNavHTML() {
+    if (!SIM) return "";
+    return '<details class="sim-nav"><summary>Mapa das questões · ' + SIM.questions.filter((q) => q.answered).length + "/" + SIM.questions.length + "</summary>" +
+      '<div class="sim-grid">' + SIM.questions.map((q, i) =>
+        '<button type="button" class="sim-cell' + (q.answered ? " is-answered" : "") + (i === SIM_UI.index ? " is-current" : "") + '" data-sim-jump="' + i + '" aria-label="Ir para questão ' + q.number + '">' + q.number + "</button>"
+      ).join("") + "</div></details>";
+  }
+
+  function renderSimQuestion() {
+    const box = $("#simQBox");
+    if (box) box.innerHTML = simQuestionHTML();
+    const nav = $("#simNav");
+    if (nav) nav.innerHTML = simNavHTML();
+    const count = $("#simCount");
+    if (count) count.textContent = SIM.questions.filter((q) => q.answered).length + "/" + SIM.questions.length;
+  }
+
+  async function saveSimChoice(choice) {
+    if (!SIM || SIM.finished || SIM_UI.saving) return;
+    const q = SIM.questions[SIM_UI.index];
+    if (!q) return;
+    const previous = q.choice;
+    q.choice = choice;
+    q.answered = true;
+    SIM_UI.saving = true;
+    renderSimQuestion();
+    try {
+      const r = await fetch("/api/app?action=sim-answer", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ question_id: q.id, choice: choice }),
+      });
+      if (r.status === 401) { location.replace("/login"); return; }
+      if (r.status === 409) { SIM_CACHE[SIM_DATE] = null; SIM = null; await openSimulado(SIM_DATE); return; }
+      if (!r.ok) throw new Error("save");
+      const state = $("#simSaveState");
+      if (state) state.textContent = "Resposta salva.";
+    } catch (err) {
+      q.choice = previous;
+      q.answered = previous !== null;
+      renderSimQuestion();
+      const state = $("#simSaveState");
+      if (state) state.textContent = "Não consegui salvar. Tente de novo.";
+    } finally {
+      SIM_UI.saving = false;
+    }
+  }
+
+  function goSimQuestion(index) {
+    if (!SIM) return;
+    SIM_UI.index = Math.max(0, Math.min(SIM.questions.length - 1, index));
+    renderSimQuestion();
+    const box = $("#simQBox");
+    if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function finishSimulado() {
+    if (!SIM || SIM.finished) return;
+    const answered = SIM.questions.filter((q) => q.answered).length;
+    const msg = "Encerrar o simulado e corrigir? " + answered + " de " + SIM.questions.length + " questões respondidas.";
+    if (!confirm(msg)) return;
+    const start = S.timer && S.timer.k === "sim:" + SIM_DATE && S.timer.start ? S.timer.start : Date.now();
+    const seconds = Math.max(0, Math.min(9000, Math.round((Date.now() - start) / 1000)));
+    try {
+      const r = await fetch("/api/app?action=sim-finish", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ date: SIM_DATE, seconds: seconds }),
+      });
+      if (r.status === 401) { location.replace("/login"); return; }
+      if (!r.ok) { alert("Não foi possível corrigir agora. Tente de novo."); return; }
+      const result = await r.json();
+      SIM.finished = true;
+      SIM.session = { hits: result.hits, total: result.total, seconds: result.seconds, breakdown: result.breakdown, finished_at: result.finished_at };
+      SIM.questions = result.questions;
+      SIM.finish = result;
+      SIM_CACHE[SIM_DATE] = SIM;
+      S.sim[SIM_DATE] = result.hits;
+      S.timer = null;
+      save();
+      renderChrome();
+      viewName = "simulado";
+      go("simulado");
+    } catch (err) {
+      alert("Sem conexão. A correção não foi enviada; tente de novo.");
+    }
+  }
+
+  function simResultHTML() {
+    if (!SIM) return "";
+    const session = SIM.session || {};
+    const questions = SIM.questions || [];
+    const total = session.total || questions.length;
+    const hits = session.hits || questions.filter((q) => q.correct).length;
+    const pct = total ? Math.round((hits / total) * 100) : 0;
+    const breakdown = session.breakdown || {};
+    const criteria = (dayByDate(SIM_DATE) && dayByDate(SIM_DATE).simulado && dayByDate(SIM_DATE).simulado.criterios) || [];
+
+    const rows = Object.keys(breakdown).map((disc) => {
+      const b = breakdown[disc];
+      return "<tr><td>" + esc(disc) + "</td><td>" + b.hits + "/" + b.total + "</td></tr>";
+    }).join("");
+
+    const corrections = questions.map((q) => {
+      const correct = Boolean(q.correct);
+      const chosen = q.choice === null || q.choice === undefined ? "—" : LETTERS[q.choice];
+      return '<details class="sim-correction ' + (correct ? "ok" : "bad") + '">' +
+        "<summary><strong>Questão " + q.number + "</strong><span>" + esc(q.discipline) + "</span><span>" + (correct ? "Acertou" : "Errou") + "</span></summary>" +
+        '<p class="q-stem">' + esc(q.stem) + "</p>" +
+        '<p class="mini">Sua resposta: ' + chosen + " · Correta: " + LETTERS[q.answer_index] + "</p>" +
+        '<div class="q-exp"><strong>Por quê:</strong> ' + esc(q.explanation) + "</div>" +
+        (q.law ? '<p class="lesson-law"><strong>Base legal:</strong> ' + esc(q.law) + "</p>" : "") +
+        "</details>";
+    }).join("");
+
+    return '<div class="sim-result"><p class="kicker">Resultado do simulado · ' + br(SIM_DATE) + "</p>" +
+      "<h1>" + hits + " de " + total + " · " + pct + "%</h1>" +
+      '<p class="lesson-sub">' + (SIM.questions.length < 50 ? "Parcial: " + SIM.questions.length + " de 50 questões publicadas. " : "") +
+      "Placar por disciplina e correção abaixo.</p>" +
+      (rows ? '<div class="dist-wrap sim-breakdown"><table class="dist"><thead><tr><th>Disciplina</th><th>Acertos</th></tr></thead><tbody>' + rows + "</tbody></table></div>" : "") +
+      (criteria.length ? '<p class="b-text"><strong>Critérios do edital:</strong> ' + criteria.map(esc).join(" · ") + "</p>" : "") +
+      '<div class="section-head"><h2>Correção</h2><span class="muted">' + total + " questões</span></div>" +
+      '<div class="sim-corrections">' + corrections + "</div>" +
+      '<div class="btn-row" style="margin-top:16px"><button class="btn" data-nav="hoje">Voltar para Hoje</button></div></div>';
+  }
+
+  VIEWS.simulado = function () {
+    if (!SIM) {
+      view.innerHTML = '<div class="card" style="padding:20px"><p class="b-text">Simulado não carregado.</p><button class="btn" data-nav="hoje">Voltar para Hoje</button></div>';
+      return;
+    }
+    if (!SIM.prepared) {
+      const day = dayByDate(SIM.date);
+      view.innerHTML = '<button class="btn ghost lesson-back" data-nav="hoje">← Hoje</button>' +
+        '<div class="card lesson-empty"><p class="kicker">Simulado em preparação</p>' +
+        "<h2>" + esc(day ? day.titulo : "Simulado de domingo") + "</h2>" +
+        '<p class="b-text">As 50 questões ainda não foram publicadas. Previsão: até 29/11, 07:30 (BRT).</p>' +
+        '<button class="btn" data-nav="hoje">Voltar para Hoje</button></div>';
+      return;
+    }
+    if (SIM.finished) {
+      view.innerHTML = '<button class="btn ghost lesson-back" data-nav="hoje">← Hoje</button>' + simResultHTML();
+      return;
+    }
+
+    const day = dayByDate(SIM_DATE);
+    const answered = SIM.questions.filter((q) => q.answered).length;
+    const remaining = simRemaining();
+    view.innerHTML = '<div class="sim-head-view"><button class="btn ghost lesson-back" data-nav="hoje">← Hoje</button>' +
+      '<div class="sim-top"><div><p class="kicker">Simulado · ' + br(SIM_DATE) + "</p>" +
+      "<h1>" + esc(day ? day.titulo : "Simulado de domingo") + "</h1>" +
+      '<p class="lesson-sub">' + (SIM.questions.length < 50 ? "Parcial: " + SIM.questions.length + " de 50 questões. " : "") +
+      "Uma por vez. A resposta é salva ao tocar na alternativa.</p></div>" +
+      '<div class="sim-timer"><div class="sim-clock" data-simclock="' + SIM_DATE + '">' + hms(remaining) + "</div>" +
+      '<span id="simCount">' + answered + "/" + SIM.questions.length + "</span></div></div>" +
+      '<div class="btn-row"><button class="btn danger" type="button" data-sim-finish="1">Encerrar simulado</button></div></div>' +
+      '<div id="simNav">' + simNavHTML() + "</div>" +
+      '<div id="simQBox">' + simQuestionHTML() + "</div>";
+  };
+
+  /* ---------------- sync com o servidor ---------------- */
   /* ---------------- sync com o servidor ---------------- */
   const QUEUE_KEY = KEY + ".queue.v1";
   const IMPORT_KEY = KEY + ".imported";
@@ -1224,7 +1456,7 @@ const BACKLOG = [
 
   /* ---------------- events ---------------- */
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close],[data-lesson],[data-read-section],[data-lesson-jump],[data-q-choice],[data-answer],[data-next-q],[data-retry-wrong]");
+    const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close],[data-lesson],[data-read-section],[data-lesson-jump],[data-q-choice],[data-answer],[data-next-q],[data-retry-wrong],[data-sim-choice],[data-sim-prev],[data-sim-next],[data-sim-jump],[data-sim-finish]");
     if (!t) return;
 
     if (t.dataset.lesson) return openLesson(t.dataset.lesson);
@@ -1234,6 +1466,11 @@ const BACKLOG = [
     if (t.dataset.answer) return answerCurrent();
     if (t.dataset.nextQ) return nextQuestion();
     if (t.dataset.retryWrong) return retryWrong();
+    if (t.dataset.simChoice !== undefined) return saveSimChoice(parseInt(t.dataset.simChoice, 10));
+    if (t.dataset.simPrev) return goSimQuestion(SIM_UI.index - 1);
+    if (t.dataset.simNext) return goSimQuestion(SIM_UI.index + 1);
+    if (t.dataset.simJump !== undefined) return goSimQuestion(parseInt(t.dataset.simJump, 10));
+    if (t.dataset.simFinish) return finishSimulado();
     if (t.dataset.open) return openDay(t.dataset.open);
     if (t.dataset.nav) return go(t.dataset.nav);
     if (t.dataset.disc) {
@@ -1268,10 +1505,7 @@ const BACKLOG = [
     if (t.dataset.print) return printNode(t.dataset.print);
     if (t.dataset.printReview) return window.print();
     if (t.dataset.timer) return startTimer(t.dataset.timer, parseInt(t.dataset.min, 10));
-    if (t.dataset.simstart) {
-      S.timer = { k: "sim:" + t.dataset.simstart, end: Date.now() + parseInt(t.dataset.min, 10) * 60000 };
-      save(); paintTimers(); return;
-    }
+    if (t.dataset.simstart) return openSimulado(t.dataset.simstart);
     if (t.dataset.score) {
       const v = prompt("Acertos de 0 a 50:");
       if (v === null) return;
