@@ -37,7 +37,7 @@
   };
 
   /* ---------------- state ---------------- */
-  const blank = () => ({ done: {}, notes: {}, errors: [], checkin: {}, sim: {}, sugestoes: [], timer: null });
+  const blank = () => ({ done: {}, notes: {}, errors: [], checkin: {}, sim: {}, sugestoes: [], timer: null, ts: { progress: {}, errors: {}, sims: {} } });
   let S = blank();
   try {
     const raw = localStorage.getItem(KEY);
@@ -46,6 +46,18 @@
   const save = () => {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   };
+
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : "e-" + Date.now() + "-" + Math.random().toString(16).slice(2));
+  S.ts = S.ts || { progress: {}, errors: {}, sims: {} };
+  S.ts.progress = S.ts.progress || {};
+  S.ts.errors = S.ts.errors || {};
+  S.ts.sims = S.ts.sims || {};
+  let migrated = false;
+  S.errors.forEach((e) => {
+    if (!e.ts) { e.ts = Date.now(); migrated = true; }
+    if (!e.id || !/^[0-9a-f-]{36}$/i.test(e.id)) { e.id = newId(); migrated = true; }
+  });
+  if (migrated) save();
 
   const key = (d, i) => d + "#" + i;
   const hms = (secs) => {
@@ -149,11 +161,107 @@
           '<p class="b-text">' + esc(b.detalhe) + "</p>" +
           '<p class="b-goal"><strong>Como saber que foi bem:</strong> ' + esc(b.meta) + "</p>" +
           '<div class="b-actions"><button class="btn ghost" data-timer="' + k + '" data-min="' + b.min + '">' + ICON.play + ' Cronômetro</button>' +
-          '<span class="timer" data-timer-label="' + k + '" hidden></span></div></div></article>'
+          '<span class="timer" data-timer-label="' + k + '" hidden></span></div>' +
+          supportSlot(d, i, b) + "</div></article>"
         );
       })
       .join("");
   }
+
+  /* ---------------- apoio: jurisprudência e QConcursos ---------------- */
+  const SUPPORT_CACHE = {};
+  const SUPPORT_DISC = {
+    "DIREITO PROCESSUAL CIVIL": { id: 560, total: 417, cat: 10, name: "Processual Civil" },
+    "DIREITO CONSTITUCIONAL": { id: 3, total: 2110, cat: 1, name: "Constitucional" },
+    "DIREITO ADMINISTRATIVO": { id: 2, total: 2593, cat: 2, name: "Administrativo" },
+  };
+  const QC_BASE = "https://www.qconcursos.com/questoes-de-concursos/questoes";
+  const BUSCADOR = "https://buscadordizerodireito.com.br/jurisprudencia";
+
+  function qcUrl(id) {
+    return QC_BASE + "?discipline_ids%5B%5D=" + id +
+      "&examining_board_ids%5B%5D=73&exclude_nullified=true&exclude_outdated=true";
+  }
+
+  function supportDiscipline(b) {
+    const raw = b.disc || (b.discs && b.discs[0]) || "";
+    return SUPPORT_DISC[raw] || null;
+  }
+
+  function searchUrl(b, cat) {
+    const words = String(b.detalhe || b.titulo || "")
+      .replace(/[^\p{L}\p{N} ]/gu, " ")
+      .split(/\s+/)
+      .filter((w) => w.length > 3)
+      .slice(0, 6)
+      .join(" ");
+    return BUSCADOR + "?palavra-chave=" + encodeURIComponent(words) +
+      (cat ? "&categoria=" + cat : "") + "&ordenacao=relevancia";
+  }
+
+  function supportData(date, i, b) {
+    const disc = supportDiscipline(b);
+    const day = SUPPORT_CACHE[date];
+    const item = day && day.blocks ? day.blocks.find((x) => x.id === date + "#" + i) : null;
+    const hasDisc = Boolean(b.disc || (b.discs && b.discs.length));
+    return {
+      qcUrl: (item && item.qconcursos_url) || (disc ? qcUrl(disc.id) : (hasDisc ? QC_BASE + "?examining_board_ids%5B%5D=73&exclude_nullified=true&exclude_outdated=true" : "")),
+      qcTotal: (item && item.qconcursos_total) || (disc ? disc.total : null),
+      juris: (item && item.juris) || [],
+      maisUrl: (item && item.mais_url) || (disc ? BUSCADOR + "?categoria=" + disc.cat + "&ordenacao=relevancia" : searchUrl(b, disc && disc.cat)),
+      buscaUrl: (item && item.busca_url) || searchUrl(b, disc ? disc.cat : null),
+    };
+  }
+
+  function supportHTML(date, i, b) {
+    if (!b || (b.tipo === "revisao" || b.tipo === "descanso" || b.tipo === "correcao" || b.tipo === "simulado")) return "";
+    const s = supportData(date, i, b);
+    let out = '<div class="support-row">';
+    if (s.qcUrl) {
+      out += '<a class="support-link" href="' + esc(s.qcUrl) + '" target="_blank" rel="noopener">' +
+        "Questões no QConcursos" + (s.qcTotal ? ' <span class="support-count">' + s.qcTotal + "</span>" : "") + "</a>";
+    }
+    if (s.juris.length) {
+      out += '<details class="juris"><summary>Jurisprudência do tema <span class="support-count">' + s.juris.length + "</span></summary><ul>";
+      s.juris.forEach((j) => {
+        out += '<li><a href="' + esc(j.url) + '" target="_blank" rel="noopener">' +
+          '<span class="j-src">' + esc(j.src) + "</span>" +
+          '<span class="j-tese">' + esc(j.tese) + "</span>" +
+          '<span class="j-why">Por que cai: ' + esc(j.why) + "</span></a></li>";
+      });
+      out += '</ul><a class="support-more" href="' + esc(s.maisUrl) + '" target="_blank" rel="noopener">Ver todos no Buscador →</a></details>';
+    } else if (s.buscaUrl) {
+      out += '<a class="support-link" href="' + esc(s.buscaUrl) + '" target="_blank" rel="noopener">Buscar jurisprudência deste tema</a>';
+    }
+    return out + "</div>";
+  }
+
+  function supportSlot(d, i, b) {
+    const html = supportHTML(d.data, i, b);
+    if (!html) return "";
+    return '<div class="b-support" data-support="' + d.data + "#" + i + '">' + html + "</div>";
+  }
+
+  function paintSupport(date) {
+    $$('[data-support^="' + date + '#"]').forEach((el) => {
+      const id = el.dataset.support;
+      const day = dayByDate(date);
+      const i = parseInt(id.split("#")[1], 10);
+      if (day && day.blocks[i]) el.innerHTML = supportHTML(date, i, day.blocks[i]);
+    });
+  }
+
+  function loadSupport(date) {
+    if (Object.prototype.hasOwnProperty.call(SUPPORT_CACHE, date)) {
+      paintSupport(date);
+      return;
+    }
+    fetch("jurisprudencia/" + date + ".json", { headers: { accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { SUPPORT_CACHE[date] = data; paintSupport(date); })
+      .catch(() => { SUPPORT_CACHE[date] = null; });
+  }
+
 
   function simHTML(d) {
     const s = d.simulado;
@@ -221,6 +329,7 @@
       (d.blocks.length ? blocksHTML(d) : '<p class="muted">Dia sem blocos de estudo. ' + esc(d.obs || "") + "</p>") +
       '<div class="section-head"><h2>Próximos dias</h2><button class="btn ghost" data-nav="cronograma">Ver tudo</button></div>' +
       DAYS.filter((x) => x.data > d.data).slice(0, 4).map((x) => dayCard(x, { chev: true })).join("");
+    loadSupport(d.data);
   };
 
   let filter = "Todas";
@@ -310,15 +419,17 @@
 
     $("#errForm").addEventListener("submit", (ev) => {
       ev.preventDefault();
-      S.errors.push({
-        id: String(Date.now()) + Math.random().toString(16).slice(2, 6),
+      const item = {
+        id: newId(),
+        ts: Date.now(),
         data: todayISO(),
         disc: $("#e-disc").value,
         tema: $("#e-tema").value.trim(),
         motivo: $("#e-motivo").value,
         obs: $("#e-obs").value.trim(),
-      });
-      save(); renderChrome(); VIEWS.erros();
+      };
+      S.errors.push(item);
+      save(); renderChrome(); queueError(item); VIEWS.erros();
     });
     $("#expBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(S.errors, null, 2)], { type: "application/json" });
@@ -329,7 +440,10 @@
       URL.revokeObjectURL(a.href);
     });
     $("#clrBtn").addEventListener("click", () => {
-      if (confirm("Apagar todos os erros? Não dá para desfazer.")) { S.errors = []; save(); renderChrome(); VIEWS.erros(); }
+      if (confirm("Apagar todos os erros? Não dá para desfazer.")) {
+        S.errors.forEach((e) => queueErrorDelete(e.id));
+        S.errors = []; save(); renderChrome(); VIEWS.erros();
+      }
     });
   };
 
@@ -372,27 +486,36 @@
         : '<p class="muted">Nenhum placar registrado. Nos domingos, abra o dia e clique em “Registrar placar”.</p>');
   };
 
-  const BACKLOG = [
-    { s: "done", w: "Hoje", t: "Sugestões da usuária", d: "Formulário em Novidades: cada sugestão vai por e-mail e é analisada todo dia pelo assistente de estudos, que passa as viáveis para o Engenheiro da Plataforma." },
+const BACKLOG = [
+    { s: "done", w: "Hoje", t: "Login e progresso no banco", d: "E-mail e senha, sessão de 30 dias. Progresso, erros e simulados ficam no Postgres e voltam em qualquer aparelho." },
+    { s: "done", w: "Hoje", t: "Jurisprudência e QConcursos no bloco", d: "Teses conferidas do Buscador e link filtrado da banca no cartão. O que não foi conferido vira só busca, sem número inventado." },
+    { s: "done", w: "Hoje", t: "Backup diário e semanal", d: "Dump com SHA-256 no Blob privado, retenção de 7 e 28 dias e teste de restauração mensal." },
     { s: "done", w: "Hoje", t: "Cronograma completo até 25/01", d: "59 dias, 214 blocos, 8 simulados de domingo e 3 marcos de revisão de 15 dias, montados a partir do conteúdo programático do edital." },
     { s: "done", w: "Hoje", t: "Menu lateral recolhível", d: "No desktop recolhe para ícones; no celular abre como gaveta. O estado fica salvo." },
-    { s: "done", w: "Hoje", t: "Progresso e caderno de erros", d: "Tudo salvo no aparelho: blocos concluídos, anotações do dia, erros por disciplina e motivo." },
+    { s: "done", w: "Hoje", t: "Progresso, caderno de erros e exportação", d: "Blocos concluídos, anotações, erros por disciplina e motivo; exportação completa em JSON." },
     { s: "done", w: "Hoje", t: "Check-in e lembrete", d: "Botão envia o check-in do dia por e-mail. Sem check-in, o agente manda um lembrete curto no dia seguinte — e só isso." },
     { s: "done", w: "Hoje", t: "Revisão de 15 dias", d: "Marca três datas no calendário e monta a bateria com as disciplinas do período e os erros registrados." },
-    { s: "next", w: "Próximo", t: "Banco de questões próprio", d: "Questões no estilo FUNDATEC dentro da plataforma, com correção e explicação, sem sair para o QConcursos." },
-    { s: "next", w: "Próximo", t: "Flashcards com repetição espaçada", d: "Cartões gerados dos seus erros, voltando em 1, 3, 7, 15 e 30 dias." },
-    { s: "next", w: "Próximo", t: "Placar por tópico", d: "Acerto por assunto, para achar o buraco antes da prova." },
-    { s: "idea", w: "Depois", t: "Modo offline (PWA)", d: "Instalar na tela inicial e estudar sem internet." },
-    { s: "idea", w: "Depois", t: "Sincronizar entre celular e computador", d: "Hoje o progresso fica no aparelho; sincronizar exige uma conta." },
-    { s: "idea", w: "Depois", t: "Redação e peça processual", d: "Treino corrigido da Prova Prática, com estrutura e critérios." },
+    { s: "next", w: "Pr\u00f3ximo", t: "Completar a jurisprudência dos dias", d: "Hoje Processual Civil tem o link do QConcursos, mas ainda não tem teses conferidas para o tema; os próximos dias entram no mesmo JSON." },
+    { s: "next", w: "Pr\u00f3ximo", t: "Banco de questões próprio", d: "Questões no estilo FUNDATEC dentro da plataforma, com correção e explicação, sem sair para o QConcursos." },
+    { s: "next", w: "Pr\u00f3ximo", t: "Flashcards com repetição espaçada", d: "Cartões gerados dos seus erros, voltando em 1, 3, 7, 15 e 30 dias." },
+    { s: "next", w: "Pr\u00f3ximo", t: "Placar por tópico", d: "Acerto por assunto, para achar o buraco antes da prova." },
+    { s: "idea", w: "Depois", t: "Histórico de simulados", d: "Evolução por disciplina e gráfico simples em SVG." },
+    { s: "idea", w: "Depois", t: "Modo offline (PWA) com login", d: "Instalar na tela inicial e abrir sem rede; o login e a fila precisam funcionar offline." },
     { s: "idea", w: "Depois", t: "Metas semanais e notificações", d: "Lembrete no horário que ela escolher, sem e-mail." },
+    { s: "idea", w: "Depois", t: "Modo escuro e exportar PDF", d: "Ajuste de fonte, tema manual e o dia ou a semana em PDF." },
+    { s: "idea", w: "Depois", t: "Redação e peça processual", d: "Treino corrigido da Prova Prática, com estrutura e critérios." },
+    { s: "idea", w: "Depois", t: "Plano B e comparador de nota de corte", d: "Redistribuir blocos perdidos e comparar o desempenho com a nota de corte estimada." },
   ];
   const LABEL = { done: "No ar", next: "Em seguida", idea: "Ideia" };
 
   VIEWS.novidades = function () {
     view.innerHTML =
-      '<div class="card hero"><p class="kicker">Versão 0.9</p><h2>O que já entrou e o que vem</h2>' +
+      '<div class="card hero"><p class="kicker">Versão 1.0</p><h2>O que já entrou e o que vem</h2>' +
       '<p class="goals">Backlog vivo da plataforma. Cada item entra só depois de testado no celular.</p></div>' +
+      '<div class="section-head"><h2>Seus dados</h2></div>' +
+      '<div class="card" style="padding:16px;margin-bottom:12px">' +
+      '<p class="b-text">Login, progresso, erros e simulados ficam no seu banco, no servidor. O aparelho guarda uma cópia para abrir sem sinal; a fila sobe quando a rede volta.</p>' +
+      '<div class="btn-row" style="margin-top:10px"><a class="btn ghost" href="/api/export">Baixar meus dados</a><a class="btn ghost" href="/senha.html">Trocar senha</a><button class="btn danger" type="button" id="eraseBtn">Apagar conta</button></div></div>' +
       '<div class="section-head"><h2>Sugestões</h2></div>' +
       '<div class="card" style="padding:16px;margin-bottom:12px">' +
       '<p class="b-text">Sua ideia vai por e-mail para o assistente. Ele analisa todo dia se dá para implementar com segurança e qualidade, e responde.</p>' +
@@ -438,6 +561,19 @@
       $("#sugList").innerHTML = sugListHTML();
       ev.target.reset();
     });
+
+    $("#eraseBtn").addEventListener("click", async () => {
+      const v = prompt("Isso apaga conta, progresso, erros e simulados. Digite APAGAR para confirmar:");
+      if (v !== "APAGAR") return;
+      try {
+        const r = await fetch("/api/account", {
+          method: "DELETE",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ confirm: "APAGAR" }),
+        });
+        if (r.ok) location.replace("/login"); else alert("Não foi possível apagar agora.");
+      } catch (e) { alert("Sem conexão. Tente de novo."); }
+    });
   };
 
   function sugListHTML() {
@@ -477,7 +613,8 @@
       '<button class="btn" data-checkin="' + d.data + '">' + ICON.mail + " Enviar check-in</button>" +
       '<button class="btn ghost" data-print="' + d.data + '">' + ICON.print + " Imprimir</button></div>";
     if (typeof sheet.showModal === "function") sheet.showModal(); else sheet.setAttribute("open", "");
-    $("#note").addEventListener("change", (e) => { S.notes[d.data] = e.target.value; save(); });
+    $("#note").addEventListener("change", (e) => { S.notes[d.data] = e.target.value; save(); queueProgress(d.data); });
+    loadSupport(d.data);
   }
 
   function closeSheet() {
@@ -536,6 +673,219 @@
   }
   setInterval(paintTimers, 1000);
 
+  /* ---------------- sync com o servidor ---------------- */
+  const QUEUE_KEY = KEY + ".queue.v1";
+  const IMPORT_KEY = KEY + ".imported";
+  const syncEl = $("#syncState");
+  const setSyncState = (text) => { if (syncEl) syncEl.textContent = text; };
+
+  function readQueue() {
+    try { return JSON.parse(localStorage.getItem(QUEUE_KEY)) || []; } catch (e) { return []; }
+  }
+  function writeQueue(queue) {
+    try { localStorage.setItem(QUEUE_KEY, JSON.stringify(queue)); } catch (e) {}
+  }
+  function enqueue(op) {
+    const queue = readQueue();
+    const i = queue.findIndex((x) => x.key === op.key);
+    if (i >= 0) queue[i] = op; else queue.push(op);
+    writeQueue(queue);
+    flushQueue();
+  }
+
+  function progressBody(date, ts) {
+    const d = dayByDate(date);
+    const blocks = {};
+    let minutes = 0;
+    if (d) d.blocks.forEach((b, i) => {
+      const k = key(date, i);
+      if (S.done[k]) { blocks[k] = true; minutes += b.min; }
+    });
+    return {
+      date: date,
+      blocks_done: blocks,
+      minutes: minutes,
+      notes: S.notes[date] || "",
+      checkin: !!S.checkin[date],
+      updated_at: new Date(ts).toISOString(),
+    };
+  }
+
+  function queueProgress(date) {
+    if (!date) return;
+    const ts = Date.now();
+    S.ts.progress[date] = ts;
+    save();
+    enqueue({ key: "progress:" + date, url: "/api/progress", method: "POST", body: progressBody(date, ts) });
+  }
+
+  function queueError(e) {
+    if (!e || !e.id) return;
+    e.ts = e.ts || Date.now();
+    S.ts.errors[e.id] = e.ts;
+    save();
+    enqueue({
+      key: "error:" + e.id, url: "/api/errors", method: "POST",
+      body: {
+        client_id: e.id, date: e.data, discipline: e.disc, question: e.tema,
+        reason: e.motivo || "", note: e.obs || "",
+        updated_at: new Date(e.ts).toISOString(),
+      },
+    });
+  }
+
+  function queueErrorDelete(id) {
+    if (!id) return;
+    enqueue({ key: "error-del:" + id, url: "/api/errors?client_id=" + encodeURIComponent(id), method: "DELETE" });
+  }
+
+  function queueSim(date) {
+    if (!date || typeof S.sim[date] !== "number") return;
+    const ts = Date.now();
+    S.ts.sims[date] = ts;
+    save();
+    enqueue({
+      key: "sim:" + date, url: "/api/sims", method: "POST",
+      body: { date: date, hits: S.sim[date], total: 50, seconds: 0, updated_at: new Date(ts).toISOString() },
+    });
+  }
+
+  let flushing = false;
+  async function flushQueue() {
+    if (flushing) return;
+    if (!navigator.onLine) { setSyncState("Sem conexão — salvo no aparelho"); return; }
+    flushing = true;
+    try {
+      let queue = readQueue();
+      if (queue.length) setSyncState("Sincronizando…");
+      while (queue.length) {
+        const op = queue[0];
+        let response;
+        try {
+          response = await fetch(op.url, {
+            method: op.method,
+            headers: { "content-type": "application/json" },
+            body: op.method === "DELETE" ? undefined : JSON.stringify(op.body || {}),
+          });
+        } catch (err) {
+          setSyncState("Sem conexão — salvo no aparelho");
+          return;
+        }
+        if (response.status === 401) { location.replace("/login"); return; }
+        if (!response.ok && response.status >= 500) {
+          setSyncState("Servidor indisponível — tento de novo");
+          return;
+        }
+        queue.shift();
+        writeQueue(queue);
+      }
+      setSyncState("Salvo na nuvem");
+    } finally {
+      flushing = false;
+    }
+  }
+
+  function applyRemote(data) {
+    (data.progress || []).forEach((r) => {
+      const localTs = S.ts.progress[r.date] || 0;
+      if (localTs > r.updated_ms) return;
+      Object.keys(S.done).forEach((k) => { if (k.indexOf(r.date + "#") === 0) delete S.done[k]; });
+      Object.assign(S.done, r.blocks_done || {});
+      if (r.notes) S.notes[r.date] = r.notes; else delete S.notes[r.date];
+      if (r.checkin) S.checkin[r.date] = true; else delete S.checkin[r.date];
+      S.ts.progress[r.date] = r.updated_ms;
+    });
+
+    const remoteErrors = new Map((data.errors || []).map((e) => [e.client_id, e]));
+    const localErrors = new Map(S.errors.map((e) => [e.id, e]));
+    const merged = [];
+    remoteErrors.forEach((r, id) => {
+      const local = localErrors.get(id);
+      if (local && (local.ts || 0) > r.updated_ms) { merged.push(local); return; }
+      merged.push({
+        id: id, data: r.date, disc: r.discipline, tema: r.question,
+        motivo: r.reason || "", obs: r.note || r.explanation || "",
+        ts: r.updated_ms,
+      });
+    });
+    localErrors.forEach((local, id) => { if (!remoteErrors.has(id)) merged.push(local); });
+    S.errors = merged;
+
+    (data.sims || []).forEach((r) => {
+      if ((S.ts.sims[r.date] || 0) > r.updated_ms) return;
+      S.sim[r.date] = r.hits;
+      S.ts.sims[r.date] = r.updated_ms;
+    });
+  }
+
+  async function hydrate() {
+    let response;
+    try {
+      response = await fetch("/api/state", { headers: { accept: "application/json" } });
+    } catch (err) {
+      setSyncState("Sem conexão — salvo no aparelho");
+      return null;
+    }
+    if (response.status === 401) { location.replace("/login"); return null; }
+    if (!response.ok) { setSyncState("Servidor indisponível — usando o aparelho"); return null; }
+    const data = await response.json();
+    applyRemote(data);
+    save();
+    go(currentView());
+    return data;
+  }
+
+  async function firstImport(remote) {
+    if (localStorage.getItem(IMPORT_KEY) === "1") return;
+    const hasLocal = Object.keys(S.done).some((k) => S.done[k]) ||
+      Object.keys(S.notes).some((k) => S.notes[k]) ||
+      Object.keys(S.checkin).some((k) => S.checkin[k]) ||
+      S.errors.length > 0 || Object.keys(S.sim).length > 0;
+    if (!hasLocal) { localStorage.setItem(IMPORT_KEY, "1"); return; }
+
+    const remoteDates = new Set((remote.progress || []).map((r) => r.date));
+    const remoteErrors = new Set((remote.errors || []).map((e) => e.client_id));
+    const remoteSims = new Set((remote.sims || []).map((s) => s.date));
+
+    const dates = new Set();
+    Object.keys(S.done).forEach((k) => { if (S.done[k]) dates.add(k.split("#")[0]); });
+    Object.keys(S.notes).forEach((d) => { if (S.notes[d]) dates.add(d); });
+    Object.keys(S.checkin).forEach((d) => { if (S.checkin[d]) dates.add(d); });
+
+    dates.forEach((date) => { if (!remoteDates.has(date)) queueProgress(date); });
+    S.errors.forEach((e) => { if (!remoteErrors.has(e.id)) queueError(e); });
+    Object.keys(S.sim).forEach((date) => { if (!remoteSims.has(date)) queueSim(date); });
+
+    await flushQueue();
+    if (!readQueue().length) localStorage.setItem(IMPORT_KEY, "1");
+  }
+
+  async function boot() {
+    renderChrome();
+    go("hoje");
+    setSyncState(navigator.onLine ? "Sincronizando…" : "Sem conexão — salvo no aparelho");
+    fetch("/api/auth/status", { headers: { accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((me) => { if (me && me.email && $("#who")) $("#who").textContent = me.email; })
+      .catch(() => {});
+    if (!navigator.onLine) return;
+    try {
+      await flushQueue();
+      const remote = await hydrate();
+      if (remote) await firstImport(remote);
+    } catch (err) {
+      setSyncState("Sem conexão — salvo no aparelho");
+    }
+  }
+
+  window.addEventListener("offline", () => setSyncState("Sem conexão — salvo no aparelho"));
+  window.addEventListener("online", async () => {
+    setSyncState("Sincronizando…");
+    await flushQueue();
+    try { await hydrate(); } catch (err) {}
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) flushQueue(); });
+
   /* ---------------- events ---------------- */
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close]");
@@ -557,6 +907,7 @@
       if (blk) blk.classList.toggle("is-done", S.done[k]);
       t.setAttribute("aria-checked", String(!!S.done[k]));
       renderChrome();
+      queueProgress(k.split("#")[0]);
       return;
     }
     if (t.dataset.completeDay) {
@@ -566,6 +917,7 @@
       d.blocks.forEach((_, i) => { S.done[key(d.data, i)] = !all; });
       S.checkin[d.data] = !all;
       save(); renderChrome();
+      queueProgress(d.data);
       if (sheet.open) openDay(d.data); else go(currentView());
       return;
     }
@@ -581,11 +933,12 @@
       const v = prompt("Acertos de 0 a 50:");
       if (v === null) return;
       S.sim[t.dataset.score] = Math.max(0, Math.min(50, parseInt(v, 10) || 0));
-      save(); return;
+      save(); queueSim(t.dataset.score); return;
     }
     if (t.dataset.del) {
-      S.errors = S.errors.filter((x) => x.id !== t.dataset.del);
-      save(); renderChrome(); VIEWS.erros(); return;
+      const id = t.dataset.del;
+      S.errors = S.errors.filter((x) => x.id !== id);
+      save(); renderChrome(); queueErrorDelete(id); VIEWS.erros(); return;
     }
   });
 
@@ -620,6 +973,10 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 
   /* boot */
-  renderChrome();
-  go("hoje");
+  const logoutBtn = $("#logoutBtn");
+  if (logoutBtn) logoutBtn.addEventListener("click", async () => {
+    try { await fetch("/api/auth/logout", { method: "POST" }); } catch (e) {}
+    location.replace("/login");
+  });
+  boot();
 })();

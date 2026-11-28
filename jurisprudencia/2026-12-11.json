@@ -1,0 +1,28 @@
+{
+ "date": "2026-12-11",
+ "blocks": [
+  {
+   "id": "2026-12-11#1",
+   "disciplina": "Processual Civil",
+   "juris": [
+    {
+     "src": "STF · Plenário · RE 955.227/BA · Tema 885 da repercussão geral · 2023",
+     "tese": "A decisão do STF em controle concentrado ou em repercussão geral interrompe imediatamente os efeitos da coisa julgada nas relações tributárias de trato sucessivo.",
+     "why": "Junta coisa julgada, controle de constitucionalidade e efeitos no tempo — a combinação que a FUNDATEC usa para confundir Constitucional com Tributário.",
+     "url": "https://buscadordizerodireito.com.br/jurisprudencia/11407/os-efeitos-temporais-da-coisa-julgada-nas-relacoes-juridicas-tributarias-de-trato-sucessivo-sao-imediatamente-cessados-quando-o-stf-decidir-em-sentido-oposto-em-controle-concentrado-de-constitucionalidade-ou-recurso-extraordinario-com-repercussao-geral"
+    }
+   ],
+   "qconcursos_url": "https://www.qconcursos.com/questoes-de-concursos/questoes?discipline_ids%5B%5D=560&examining_board_ids%5B%5D=73&exclude_nullified=true&exclude_outdated=true",
+   "qconcursos_total": 417,
+   "mais_url": "https://buscadordizerodireito.com.br/jurisprudencia?categoria=10&ordenacao=relevancia"
+  },
+  {
+   "id": "2026-12-11#2",
+   "disciplina": "Administrativo + Processual Civil",
+   "juris": [],
+   "qconcursos_url": "https://www.qconcursos.com/questoes-de-concursos/questoes?discipline_ids%5B%5D=560&examining_board_ids%5B%5D=73&exclude_nullified=true&exclude_outdated=true",
+   "qconcursos_total": 417,
+   "mais_url": "https://buscadordizerodireito.com.br/jurisprudencia?categoria=10&ordenacao=relevancia"
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "date": "2026-12-02",
+ "blocks": [
+  {
+   "id": "2026-12-02#0",
+   "disciplina": "Processual Civil",
+   "juris": [
+    {
+     "src": "STF · Plenário · RE 955.227 ED · Tema 881 da repercussão geral · 2024",
+     "tese": "O amicus curiae não tem legitimidade para opor embargos de declaração em controle abstrato nem em recurso extraordinário com repercussão geral.",
+     "why": "Legitimidade recursal do amigo da corte: pergunta curta, de resposta seca, que costuma vir junto com o tema dos efeitos.",
+     "url": "https://buscadordizerodireito.com.br/jurisprudencia/12626/o-amicus-curiae-nao-pode-interpor-qualquer-recurso-nem-mesmo-embargos-de-declaracao-em-sede-de-controle-abstrato-de-constitucionalidade-e-nas-causas-com-repercussao-geral-que-tramitam-no-stf"
+    }
+   ],
+   "qconcursos_url": "https://www.qconcursos.com/questoes-de-concursos/questoes?discipline_ids%5B%5D=560&examining_board_ids%5B%5D=73&exclude_nullified=true&exclude_outdated=true",
+   "qconcursos_total": 417,
+   "mais_url": "https://buscadordizerodireito.com.br/jurisprudencia?categoria=10&ordenacao=relevancia"
+  },
+  {
+   "id": "2026-12-02#2",
+   "disciplina": "Processual Civil + Administrativo",
+   "juris": [],
+   "qconcursos_url": "https://www.qconcursos.com/questoes-de-concursos/questoes?discipline_ids%5B%5D=560&examining_board_ids%5B%5D=73&exclude_nullified=true&exclude_outdated=true",
+   "qconcursos_total": 417,
+   "mais_url": "https://buscadordizerodireito.com.br/jurisprudencia?categoria=10&ordenacao=relevancia"
+  }
+ ]
+}

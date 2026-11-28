@@ -1,0 +1,52 @@
+{
+ "date": "2026-12-28",
+ "blocks": [
+  {
+   "id": "2026-12-28#1",
+   "disciplina": "Constitucional",
+   "juris": [
+    {
+     "src": "STF · Plenário · ADI 2.154/DF e ADI 2.258/DF · Info 1089 · 2023",
+     "tese": "É constitucional o art. 27 da Lei 9.868/1999, que autoriza o STF a modular os efeitos da decisão de inconstitucionalidade.",
+     "why": "É a base de toda questão de modulação: quórum de dois terços e fundamento de segurança jurídica ou excepcional interesse social.",
+     "url": "https://buscadordizerodireito.com.br/jurisprudencia/11594/e-constitucional-a-norma-contida-no-art-27-da-lei-no-986899-que-permite-a-modulacao-de-efeitos-pelo-stf-da-decisao-que-declara-a-inconstitucionalidade-de-lei-ou-ato-normativo"
+    },
+    {
+     "src": "STF · Plenário · RE 955.227/BA · Tema 885 da repercussão geral · 2023",
+     "tese": "A decisão do STF em controle concentrado ou em repercussão geral interrompe imediatamente os efeitos da coisa julgada nas relações tributárias de trato sucessivo.",
+     "why": "Junta coisa julgada, controle de constitucionalidade e efeitos no tempo — a combinação que a FUNDATEC usa para confundir Constitucional com Tributário.",
+     "url": "https://buscadordizerodireito.com.br/jurisprudencia/11407/os-efeitos-temporais-da-coisa-julgada-nas-relacoes-juridicas-tributarias-de-trato-sucessivo-sao-imediatamente-cessados-quando-o-stf-decidir-em-sentido-oposto-em-controle-concentrado-de-constitucionalidade-ou-recurso-extraordinario-com-repercussao-geral"
+    },
+    {
+     "src": "STF · Plenário · ADI 7.783/PE · Info 1211 · 2026",
+     "tese": "Declarada a inconstitucionalidade, o efeito repristinatório é tácito; o STF pode declarar também a inconstitucionalidade por arrastamento da lei anterior de mesmo vício, ainda sem pedido expresso.",
+     "why": "Atualiza o ponto clássico de repristinação e resolve a hipótese da lei revogada que tinha o mesmo defeito.",
+     "url": "https://buscadordizerodireito.com.br/jurisprudencia/14542/adi-impugnou-uma-lei-ocorre-que-a-lei-anterior-tinha-o-mesmo-vicio-da-atual-antes-o-stf-exigia-que-o-autor-tivesse-impugnado-tambem-a-lei-revogada-para-evitar-o-efeito-repristinatorio-indesejado-agora-o-stf-declara-a-inconstitucionalidade-por-arrastamento-mesmo-sem-pedido"
+    },
+    {
+     "src": "STF · Plenário · RE 955.227 ED · Tema 881 da repercussão geral · 2024",
+     "tese": "O amicus curiae não tem legitimidade para opor embargos de declaração em controle abstrato nem em recurso extraordinário com repercussão geral.",
+     "why": "Legitimidade recursal do amigo da corte: pergunta curta, de resposta seca, que costuma vir junto com o tema dos efeitos.",
+     "url": "https://buscadordizerodireito.com.br/jurisprudencia/12626/o-amicus-curiae-nao-pode-interpor-qualquer-recurso-nem-mesmo-embargos-de-declaracao-em-sede-de-controle-abstrato-de-constitucionalidade-e-nas-causas-com-repercussao-geral-que-tramitam-no-stf"
+    },
+    {
+     "src": "STF · Plenário · ADI 2.231/DF · Info 1095 · 2023",
+     "tese": "É constitucional a Lei 9.882/1999, que disciplina o processo e o julgamento da ADPF.",
+     "why": "Fecha a validade do rito da ADPF — objeto, legitimidade e subsidiariedade —, que é o que a banca costuma trocar com a ADI.",
+     "url": "https://buscadordizerodireito.com.br/jurisprudencia/11732/a-lei-no-988299-que-dispoe-sobre-a-adpf-e-constitucional"
+    }
+   ],
+   "qconcursos_url": "https://www.qconcursos.com/questoes-de-concursos/questoes?discipline_ids%5B%5D=3&examining_board_ids%5B%5D=73&exclude_nullified=true&exclude_outdated=true",
+   "qconcursos_total": 2110,
+   "mais_url": "https://buscadordizerodireito.com.br/jurisprudencia?categoria=1&ordenacao=relevancia"
+  },
+  {
+   "id": "2026-12-28#2",
+   "disciplina": "Difusos + Constitucional",
+   "juris": [],
+   "qconcursos_url": "https://www.qconcursos.com/questoes-de-concursos/questoes?discipline_ids%5B%5D=3&examining_board_ids%5B%5D=73&exclude_nullified=true&exclude_outdated=true",
+   "qconcursos_total": 2110,
+   "mais_url": "https://buscadordizerodireito.com.br/jurisprudencia?categoria=1&ordenacao=relevancia"
+  }
+ ]
+}

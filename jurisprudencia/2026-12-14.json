@@ -1,0 +1,52 @@
+{
+ "date": "2026-12-14",
+ "blocks": [
+  {
+   "id": "2026-12-14#1",
+   "disciplina": "Administrativo",
+   "juris": [
+    {
+     "src": "STF · Plenário · ADI 6.019/SP · Info 1012 · 2021",
+     "tese": "É inconstitucional lei estadual que fixa em dez anos o prazo para a Administração anular seus atos: o prazo é de cinco anos, por isonomia entre os entes.",
+     "why": "Resolve o art. 54 da Lei 9.784/1999 e a extensão da lei federal a estados e municípios — cobrança quase certa.",
+     "url": "https://buscadordizerodireito.com.br/jurisprudencia/8057/em-regra-o-prazo-decadencial-para-que-a-administracao-publica-anule-atos-administrativos-invalidos-e-de-5-anos-aplicavel-a-todos-os-entes-federativos-por-forca-do-principio-da-isonomia"
+    },
+    {
+     "src": "STF · Plenário · RE 817.338/DF · Tema 839 da repercussão geral · Info 956 · 2019",
+     "tese": "A Administração pode rever ato de anistia mesmo depois de cinco anos quando comprovada a ausência de perseguição política, respeitado o devido processo e sem devolução das verbas recebidas.",
+     "why": "Mostra a exceção ao prazo decadencial: violação direta da Constituição e má-fé afastam a proteção da confiança.",
+     "url": "https://buscadordizerodireito.com.br/jurisprudencia/7158/mesmo-depois-de-terem-se-passado-mais-de-5-anos-a-administracao-publica-pode-anular-a-anistia-politica-concedida-quando-se-comprovar-a-ausencia-de-perseguicao-politica-desde-que-respeitado-o-devido-processo-legal-e-assegurada-a-nao-devolucao-das-verbas-ja-recebidas"
+    },
+    {
+     "src": "STJ · 1ª Turma · AgRg no RMS 40.427-DF · Info 529 · 2013",
+     "tese": "A remoção de servidor por interesse da Administração precisa ser motivada; sem motivação, o ato é nulo.",
+     "why": "Motivação como requisito de validade, não formalidade: serve para o vício de forma e para a teoria dos motivos determinantes.",
+     "url": "https://buscadordizerodireito.com.br/jurisprudencia/286/ausencia-de-motivacao-do-ato-administrativo-e-correcao-do-vicio-posteriormente"
+    },
+    {
+     "src": "STF · Plenário · RE 633.782/MG · Tema 532 da repercussão geral · Info 996 · 2020",
+     "tese": "É constitucional delegar, por lei, o poder de polícia — inclusive a aplicação de multas — a pessoas jurídicas de direito privado da Administração indireta.",
+     "why": "Poder de polícia: ciclo, delegabilidade e limites. Cai tanto em Administrativo quanto em Municipal.",
+     "url": "https://buscadordizerodireito.com.br/jurisprudencia/7638/e-possivel-a-delegacao-do-poder-de-policia-inclusive-da-possibilidade-de-aplicacao-de-multas-para-pessoas-juridicas-de-direito-privado"
+    },
+    {
+     "src": "STJ · 1ª Seção · MS 19.488-DF · Info 559 · 2015",
+     "tese": "A pena de demissão aplicada em processo administrativo disciplinar pode ser executada de imediato, antes do julgamento do recurso administrativo.",
+     "why": "Autoexecutoriedade do ato punitivo — o ponto em que a banca troca exigibilidade por executoriedade.",
+     "url": "https://buscadordizerodireito.com.br/jurisprudencia/385/possibilidade-de-execucao-imediata-de-penalidade-imposta-em-pad"
+    }
+   ],
+   "qconcursos_url": "https://www.qconcursos.com/questoes-de-concursos/questoes?discipline_ids%5B%5D=2&examining_board_ids%5B%5D=73&exclude_nullified=true&exclude_outdated=true",
+   "qconcursos_total": 2593,
+   "mais_url": "https://buscadordizerodireito.com.br/jurisprudencia?categoria=2&ordenacao=relevancia"
+  },
+  {
+   "id": "2026-12-14#2",
+   "disciplina": "Constitucional + Administrativo",
+   "juris": [],
+   "qconcursos_url": "https://www.qconcursos.com/questoes-de-concursos/questoes?discipline_ids%5B%5D=2&examining_board_ids%5B%5D=73&exclude_nullified=true&exclude_outdated=true",
+   "qconcursos_total": 2593,
+   "mais_url": "https://buscadordizerodireito.com.br/jurisprudencia?categoria=2&ordenacao=relevancia"
+  }
+ ]
+}

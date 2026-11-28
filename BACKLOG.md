@@ -1,57 +1,49 @@
 # Backlog — Prumo
 
-Plataforma de estudos para o concurso de Procurador de Caxias do Sul/RS (FUNDATEC 1108).
-Público: uma usuária, no celular e no tablet. Meta: ficar no nível das melhores plataformas de concurso do Brasil, sem virar um produto genérico.
+Plataforma de estudos para concursos. Público: uma usuária, no celular e no tablet.
+Produção: https://prumo-estudos.vercel.app (login por e-mail e senha).
 
 ## Princípios
-- Mobile-first de verdade: alvo de toque ≥ 48 px, nada de scroll horizontal, uma mão só.
-- Uma decisão por tela: o que estudar agora, e o que fazer em seguida.
-- Nada de dado inventado: datas e critérios vêm do edital (ver `edital-fatos.md` na pasta de trabalho).
-- Progresso local e privado. Sincronizar só se a usuária pedir.
-- Sem framework, sem build: HTML, CSS e JS puros. Um arquivo de dados (`data.js`).
+- Mobile-first: alvo de toque ≥ 48 px, sem scroll horizontal, uma mão só.
+- Uma decisão por tela: o que estudar agora e o que vem depois.
+- Nada de dado inventado: datas e critérios do edital; tese só com número e link conferidos.
+- O banco é a fonte; o `localStorage` é cache e fila offline. Progresso privado.
+- Sem framework, sem build, sem CDN. HTML, CSS e JS puros no cliente.
 
-## Estado atual (v0.9)
-- Cronograma de 28/11/2026 a 25/01/2027: 59 dias, 214 blocos, 8 simulados de domingo, 3 marcos de revisão de 15 dias.
-- Menu lateral recolhível; no celular vira gaveta.
-- Hoje, Cronograma com busca e filtro por disciplina, Revisão 15 dias, Caderno de erros, Desempenho, Novidades.
-- Conclusão de blocos e dias, anotações, cronômetro por bloco, cronômetro de 2h30 no simulado, placar do simulado.
-- Check-in por e-mail (assunto `CHECKIN AAAA-MM-DD`); sem check-in, o agente manda um lembrete no dia seguinte.
-- Tudo salvo em `localStorage` (chave `pp1108.v1`).
+## No ar
+- **Login e progresso no banco** — e-mail e senha, sessão de 30 dias. Progresso, erros e simulados no Postgres e de volta em qualquer aparelho.
+- **Jurisprudência e QConcursos no bloco** — teses conferidas do Buscador e link filtrado da banca no cartão. Sem dado conferido, só busca, sem número.
+- **Backup diário e semanal** — dump com SHA-256 no Blob privado, retenção de 7 e 28 dias e teste de restauração mensal.
+- **Cronograma completo até 25/01** — 59 dias, 214 blocos, 8 simulados de domingo e 3 marcos de revisão de 15 dias.
+- **Menu lateral recolhível** — no desktop vira ícones; no celular, gaveta.
+- **Progresso, caderno de erros e exportação** — blocos, anotações, erros por disciplina e motivo; JSON completo.
+- **Check-in e lembrete** — botão envia por e-mail; sem check-in, o agente lembra no dia seguinte.
+- **Revisão de 15 dias** — três datas e a bateria com as disciplinas do período e os erros.
+
+## Em seguida
+- **Completar a jurisprudência dos dias** — hoje Processual Civil tem o link, mas não teses conferidas para o tema; os próximos dias entram no mesmo JSON.
+- **Banco de questões próprio** — estilo FUNDATEC, correção e comentário, sem sair do app.
+- **Flashcards com repetição espaçada** — 1, 3, 7, 15 e 30 dias, gerados dos erros.
+- **Placar por tópico** — acerto por assunto para achar o buraco antes da prova.
+
+## Depois
+- **Histórico de simulados** — evolução por disciplina e gráfico em SVG.
+- **Modo offline (PWA) com login** — abrir sem rede; login e fila precisam funcionar offline.
+- **Metas semanais e notificações** — no horário dela, sem e-mail.
+- **Modo escuro e exportar PDF** — tema manual, ajuste de fonte e dia/semana em PDF.
+- **Redação e peça processual** — treino da Prova Prática com estrutura e critérios.
+- **Plano B e comparador de nota de corte** — redistribuir blocos perdidos e comparar desempenho.
 
 ## Como mexer
-- Código do site: `index.html`, `styles.css`, `app.js`, `data.js` (este é gerado).
-- Gerador do cronograma: `/var/lib/openbot/OpenBot/Shared/planos-procuradoria/gen_plano.py` (tópicos do edital em `topicos.json`).
-- Testar: `python3 -m http.server 8765` na pasta do site; abrir no navegador e clicar em todas as abas, no celular e no desktop.
-- Publicar (produção): `npx vercel deploy --prod --yes --token "$(cat <caminho do VERCEL_TOKEN>)"` numa pasta com `.vercel/project.json` do projeto `prumo-estudos` (pasta `deploy-prumo/`). Link público: https://prumo-estudos.vercel.app. O `vercel.json` reescreve qualquer caminho para `index.html`.
-- O repositório no GitHub é a fonte; a Vercel recebe o conteúdo de `site/` (index.html, styles.css, app.js, data.js).
-- Antes de qualquer push: `node --check app.js`, testar as 6 abas, testar em largura de 360 px.
-
-## Fila
-### P0 — agora
-- [ ] Instalar como app na tela inicial (PWA: manifest + service worker, funciona offline).
-- [ ] Corrigir o que a usuária apontar no primeiro uso real (celular dela, não o do desktop).
-- [ ] Revisão de 15 dias: gerar a bateria a partir dos erros com link de busca do QConcursos por assunto.
-
-### P1 — próximo
-- [ ] Banco de questões próprio no estilo FUNDATEC, com correção e comentário, sem sair do app.
-- [ ] Flashcards com repetição espaçada (1, 3, 7, 15, 30 dias) gerados do caderno de erros.
-- [ ] Placar por tópico: acerto por assunto, para achar o buraco antes da prova.
-- [ ] Histórico de simulados com evolução por disciplina e gráfico simples em SVG.
-
-### P2 — depois
-- [ ] Sincronização entre aparelhos (exige conta; só com pedido da usuária).
-- [ ] Treino de peça processual e discursivas com estrutura e critérios.
-- [ ] Metas semanais, sequência (streak) com regras claras e notificações no horário dela.
-- [ ] Modo escuro manual e ajuste de fonte.
-- [ ] Exportar o dia ou a semana em PDF.
-
-### Ideias em avaliação
-- Plano B se atrasar: redistribuir automaticamente os blocos perdidos.
-- Comparador de desempenho com a nota de corte estimada.
-- Resumos de 1 página por disciplina, gerados dos erros mais frequentes.
+- App: `index.html`, `styles.css`, `app.js`, `data.js` (gerado).
+- Funções: `api/`; banco e autenticação em `lib/`; gate em `middleware.js`.
+- Dados/backup: `db/README.md`; migrações em `db/migrations/`.
+- Testar: `npx vercel dev` com `.env.local`; `node --check app.js`; 360 px e desktop; marcar bloco, salvar erro, simulado, dia com jurisprudência.
+- Publicar: `npx vercel deploy --prod --yes --token "$(cat <caminho do VERCEL_TOKEN>)"` em `deploy-prumo/`. A Vercel instala as dependências e publica.
 
 ## Limites
-- Não publicar dado pessoal além do primeiro nome.
+- Não publicar dado pessoal além do primeiro nome; e-mail só para login.
 - Não enviar e-mail diário; só o lembrete de dia não estudado.
-- Não apagar histórico de progresso da usuária.
-- Não trocar a stack sem pedido explícito.
+- Não apagar histórico de progresso da usuária sem pedido; exclusão só com confirmação.
+- Não trocar a stack sem pedido.
+- Nada de senha do QConcursos ou do Buscador no banco.

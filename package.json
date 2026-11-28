@@ -1,0 +1,22 @@
+{
+  "name": "prumo",
+  "version": "1.0.0",
+  "main": "app.js",
+  "scripts": {
+    "db:migrate": "node --env-file=.env.local db/migrate.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Prumo — plataforma de estudos para concursos",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/blob": "^2.9.0",
+    "bcryptjs": "^3.0.3",
+    "pg": "^8.23.1"
+  },
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  }
+}
