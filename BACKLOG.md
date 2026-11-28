@@ -7,7 +7,7 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 1. **P0 · Simulado de domingo com 50 questões** — Engenheiro — 29/11, 07:30 (BRT).
    Aceite: no dia 29/11 o simulado abre 50 questões na distribuição de `edital-fatos.md` (9 Português; 5 em cada uma das 6 específicas; 3 Trabalho; 2 em cada uma das 4 restantes; mínimo 5/9 em Português), uma por vez, 2h30 cronometradas, correção com base legal, placar por disciplina e total, resultado em `study_sessions` (`kind=simulado`, total 50); recarregar não perde resposta; 390 px.
    Não pode quebrar: login e sessão, progresso de 28/11, fila offline, export, import de aulas, placar manual antigo.
-   Estado (29/11): entregue no commit `358952f` e verificado no banco — 50 questões, distribuição 9/5x6/3/2x4, 28/11 intacto. Limitação aceita: respostas ficam no `localStorage`; retomar só no mesmo aparelho. Falta a rodada do QA.
+   Estado (29/11): entregue no commit `358952f` e verificado no banco — 50 questões, distribuição 9/5x6/3/2x4, 28/11 intacto. Limitação aceita: respostas ficam no `localStorage`; retomar só no mesmo aparelho. QA validou em produção (deploy `8bw2529hd`, commit `e5debdc`). Hotfix de 29/11: relógio na topbar, encerramento automático ao zerar e cartão de retomada.
 2. **P1 · Aula de 30/11 no ar, e uma por dia depois** — Engenheiro (import de dados, não é deploy de feature) — 30/11, 06:00.
    Aceite: JSON do dia com 2 módulos, ≥6 seções, 20 questões com explicação e base legal, ≥3 teses por módulo com fonte completa; import rodado duas vezes não duplica.
    Não pode quebrar: 28/11, `IMPORT_TOKEN`, retificação 03/2026 (item 15 de Municipal excluído).
@@ -47,6 +47,7 @@ Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico 
 - **Check-in e lembrete** — Botão envia o check-in do dia por e-mail. Sem check-in, o agente lembra no dia seguinte.
 - **Revisão de 15 dias** — Três datas no calendário e a bateria com as disciplinas do período e os erros.
 - **Simulado de domingo com 50 questões** — 50 questões conferidas, uma por vez, 2h30, correção com base legal, placar por disciplina, erros no caderno e retomada após recarregar.
+- **Relógio fixo e fim automático do simulado** — O tempo fica na barra do topo; ao zerar, a prova encerra sozinha, bloqueia as alternativas e abre o resultado; o cartão de retomada mostra respondidas e tempo restante.
 
 ## Em seguida
 - **Publicar as aulas dos próximos dias** — 28/11 já está no ar; os demais dias mostram “em preparação” até o JSON chegar.

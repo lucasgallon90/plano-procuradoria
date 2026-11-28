@@ -1,3 +1,4 @@
 bea2503 | 2026-11-28 19:43 BRT | Aula completa por dia, importação por JSON, QConcursos removido | bea2503
 simulado-29/11 | 2026-11-28 20:10 BRT | Simulado de domingo com 50 questões, cronômetro 2h30, correção com base legal, placar por disciplina, retomada após reload e import idempotente | este commit
 local-29/11 | 2026-11-28 20:35 BRT | Simulado: retomada no mesmo aparelho via localStorage, respostas enviadas no encerramento; tese de 28/11 corrigida | este commit
+hotfix-simulado-29/11 | 2026-11-28 21:00 BRT | Simulado: relógio fixo na topbar, encerramento automático ao zerar com alternativas bloqueadas, "Encerrar" na questão 50 com brancos na confirmação, cartão de retomada com respondidas/tempo e alternativa com aria-pressed | este commit

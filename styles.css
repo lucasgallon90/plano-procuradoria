@@ -180,6 +180,8 @@ a{color:var(--brand)}
 /* simulado */
 .sim-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .sim-clock{font-variant-numeric:tabular-nums;font-size:30px;font-weight:800;letter-spacing:.02em}
+.topbar-clock{font-size:16px;font-weight:700;padding:6px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);white-space:nowrap}
+.q-pick{margin-left:auto;font-weight:800;color:var(--brand);align-self:center}
 table.dist{width:100%;border-collapse:collapse;font-size:14px}
 table.dist td,table.dist th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 table.dist td:last-child,table.dist th:last-child{text-align:right}

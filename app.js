@@ -120,6 +120,7 @@
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
     setTitle(NAV[name][0], NAV[name][1]);
+    if (name !== "simulado") setSimTopbar(false);
     (VIEWS[name] || VIEWS.hoje)();
     closeMenu();
     view.focus({ preventScroll: true });
@@ -179,10 +180,20 @@
     const rows = s.distribuicao
       .map((x) => "<tr><td>" + esc(x[0]) + "</td><td>" + x[1] + "</td></tr>")
       .join("");
+    const picks = (S.simPicks && S.simPicks[d.data]) || {};
+    const answered = Object.keys(picks).length;
+    const timer = S.timer && S.timer.k === "sim:" + d.data ? S.timer : null;
+    const left = timer ? Math.max(0, timer.end - Date.now()) : 0;
+    const started = answered > 0 || !!timer;
+    const leftLabel = !timer ? "" : left
+      ? Math.floor(left / 3600000) + "h" + String(Math.floor((left % 3600000) / 60000)).padStart(2, "0") + " restante"
+      : "tempo esgotado";
+    const clock = timer ? hms(Math.ceil(left / 1000)) : hms(s.tempo * 60);
     return (
       '<div class="card hero" style="margin-bottom:12px">' +
-      '<div class="sim-head"><div><p class="kicker">Simulado cronometrado</p><div class="sim-clock" data-simclock="' + d.data + '">' + hms(s.tempo * 60) + "</div></div>" +
-      '<div class="btn-row"><button class="btn primary" data-simstart="' + d.data + '" data-min="' + s.tempo + '">' + ICON.play + " Iniciar simulado</button></div></div>" +
+      '<div class="sim-head"><div><p class="kicker">Simulado cronometrado</p><div class="sim-clock" data-simclock="' + d.data + '">' + clock + "</div>" +
+      (started ? '<p class="mini" style="margin-top:4px">' + answered + " de " + s.questoes + " · " + leftLabel + "</p>" : "") + "</div>" +
+      '<div class="btn-row"><button class="btn primary" data-simstart="' + d.data + '" data-min="' + s.tempo + '">' + ICON.play + " " + (started ? "Retomar simulado" : "Iniciar simulado") + "</button></div></div>" +
       '<div class="dist-wrap"><table class="dist"><thead><tr><th>Disciplina</th><th>Questões</th></tr></thead><tbody>' + rows +
       '<tr><th>Total</th><th>' + s.questoes + "</th></tr></tbody></table></div>" +
       "<p class=\"b-text\"><strong>Critérios de aprovação:</strong> " + s.criterios.map(esc).join(" · ") + "</p>" +
@@ -796,6 +807,8 @@ const BACKLOG = [
     { s: "done", w: "Hoje", t: "Revisão de 15 dias", d: "Três datas no calendário e a bateria com as disciplinas do período e os erros." },
     { s: "next", w: "Pr\u00f3ximo", t: "Publicar as aulas dos próximos dias", d: "28/11 já está no ar; os demais dias mostram “em preparação” até o JSON chegar." },
     { s: "done", w: "Hoje", t: "Simulado de domingo com 50 questões", d: "50 questões conferidas, uma por vez, 2h30, correção com base legal, placar por disciplina, erros no caderno e retomada após recarregar." },
+    { s: "done", w: "Hoje", t: "Relógio fixo e fim automático do simulado", d: "O tempo fica na barra do topo enquanto você rola; ao zerar, a prova encerra sozinha, bloqueia as alternativas e abre o resultado." },
+    { s: "done", w: "Hoje", t: "Retomar simulado com o tempo certo", d: "O cartão mostra quantas questões já foram respondidas e quanto resta, e o botão vira “Retomar simulado”." },
     { s: "next", w: "Pr\u00f3ximo", t: "Flashcards com repetição espaçada", d: "Cartões gerados dos erros, voltando em 1, 3, 7, 15 e 30 dias." },
     { s: "next", w: "Pr\u00f3ximo", t: "Placar por tópico", d: "Acerto por assunto, para achar o buraco antes da prova." },
     { s: "idea", w: "Depois", t: "Histórico de simulados", d: "Evolução por disciplina e gráfico simples em SVG." },
@@ -994,7 +1007,9 @@ const BACKLOG = [
     $$("[data-simclock]").forEach((el) => {
       if (t && t.k === "sim:" + el.dataset.simclock) {
         const left = Math.max(0, t.end - Date.now());
-        el.textContent = left ? hms(Math.ceil(left / 1000)) : "00:00:00";
+        const prefix = el.dataset.simRestante ? "Restam " : "";
+        el.textContent = prefix + (left ? hms(Math.ceil(left / 1000)) : "00:00:00");
+        if (!left && el.dataset.simRestante && viewName === "simulado" && SIM && !SIM.finished && !SIM_UI.finishing && !SIM_UI.autoFailed) finishSimulado(true);
       }
     });
   }
@@ -1003,13 +1018,35 @@ const BACKLOG = [
   /* ---------------- simulado ---------------- */
   let SIM = null;
   let SIM_DATE = null;
-  const SIM_UI = { index: 0, saving: false };
+  const SIM_UI = { index: 0, saving: false, finishing: false, autoFailed: false };
   const SIM_CACHE = {};
   const LETTERS = ["A", "B", "C", "D"];
 
   function simRemaining() {
     if (!S.timer || S.timer.k !== "sim:" + SIM_DATE) return 150 * 60;
     return Math.max(0, Math.ceil((S.timer.end - Date.now()) / 1000));
+  }
+
+  function simTimeUp() {
+    return Boolean(S.timer && S.timer.k === "sim:" + SIM_DATE && S.timer.end - Date.now() <= 0);
+  }
+
+  function setSimTopbar(on) {
+    const cd = $("#countdown");
+    const clock = $("#topbarClock");
+    if (!clock) return;
+    if (on && SIM_DATE) {
+      cd.hidden = true;
+      clock.hidden = false;
+      clock.dataset.simclock = SIM_DATE;
+      clock.dataset.simRestante = "1";
+      clock.textContent = "Restam " + hms(simRemaining());
+    } else {
+      cd.hidden = false;
+      clock.hidden = true;
+      delete clock.dataset.simclock;
+      delete clock.dataset.simRestante;
+    }
   }
 
   async function openSimulado(date) {
@@ -1043,6 +1080,7 @@ const BACKLOG = [
     SIM_DATE = date;
     SIM_UI.index = 0;
     SIM_UI.saving = false;
+    SIM_UI.autoFailed = false;
 
     if (!data.prepared) {
       viewName = "simulado";
@@ -1058,6 +1096,7 @@ const BACKLOG = [
     }
     viewName = "simulado";
     go("simulado");
+    if (!data.finished && simTimeUp()) finishSimulado(true);
   }
 
   function simQuestionHTML() {
@@ -1066,16 +1105,22 @@ const BACKLOG = [
     const q = SIM.questions[SIM_UI.index];
     if (!q) return "";
     const selected = q.choice;
+    const expired = simTimeUp();
+    const isLast = SIM_UI.index === SIM.questions.length - 1;
     const alts = q.alternatives.map((text, i) =>
-      '<button type="button" class="q-alt' + (selected === i ? " is-selected" : "") + '" data-sim-choice="' + i + '">' +
-      '<span class="q-letter">' + LETTERS[i] + "</span><span>" + esc(text) + "</span></button>"
+      '<button type="button" class="q-alt' + (selected === i ? " is-selected" : "") + '" data-sim-choice="' + i + '"' +
+      ' aria-pressed="' + (selected === i ? "true" : "false") + '"' + (expired ? " disabled" : "") + ">" +
+      '<span class="q-letter">' + LETTERS[i] + "</span><span>" + esc(text) + "</span>" +
+      (selected === i ? '<span class="q-pick" aria-hidden="true">✓</span>' : "") + "</button>"
     ).join("");
     return '<div class="q-card sim-q"><p class="q-kicker">Questão ' + q.number + " de " + SIM.questions.length + " · " + esc(q.discipline) + "</p>" +
       '<p class="q-stem">' + esc(q.stem) + "</p>" +
       '<div class="q-alts">' + alts + "</div>" +
-      '<div class="btn-row sim-actions"><button class="btn" type="button" data-sim-prev="1"' + (SIM_UI.index === 0 ? " disabled" : "") + ">Anterior</button>" +
-      '<button class="btn primary" type="button" data-sim-next="1">' + (SIM_UI.index === SIM.questions.length - 1 ? "Revisar" : "Próxima") + "</button></div>" +
-      '<p class="mini" id="simSaveState">' + (selected !== null ? "Resposta salva." : "Escolha uma alternativa.") + "</p></div>";
+      '<div class="btn-row sim-actions"><button class="btn" type="button" data-sim-prev="1"' + (SIM_UI.index === 0 || expired ? " disabled" : "") + ">Anterior</button>" +
+      (isLast
+        ? '<button class="btn primary" type="button" data-sim-finish="1">Encerrar</button>'
+        : '<button class="btn primary" type="button" data-sim-next="1"' + (expired ? " disabled" : "") + ">Próxima</button>") + "</div>" +
+      '<p class="mini" id="simSaveState">' + (expired ? "Tempo esgotado — encerrando o simulado." : selected !== null ? "Resposta salva." : "Escolha uma alternativa.") + "</p></div>";
   }
 
   function simNavHTML() {
@@ -1096,7 +1141,7 @@ const BACKLOG = [
   }
 
   function saveSimChoice(choice) {
-    if (!SIM || SIM.finished) return;
+    if (!SIM || SIM.finished || simTimeUp()) return;
     const q = SIM.questions[SIM_UI.index];
     if (!q) return;
     q.choice = choice;
@@ -1117,11 +1162,15 @@ const BACKLOG = [
     if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  async function finishSimulado() {
-    if (!SIM || SIM.finished) return;
+  async function finishSimulado(auto) {
+    if (!SIM || SIM.finished || SIM_UI.finishing) return;
     const answered = SIM.questions.filter((q) => q.answered).length;
-    const msg = "Encerrar o simulado e corrigir? " + answered + " de " + SIM.questions.length + " questões respondidas.";
-    if (!confirm(msg)) return;
+    const blanks = SIM.questions.length - answered;
+    if (!auto) {
+      const msg = "Encerrar o simulado e corrigir? " + answered + " respondidas, " + blanks + " em branco.";
+      if (!confirm(msg)) return;
+    }
+    SIM_UI.finishing = true;
     const start = S.timer && S.timer.k === "sim:" + SIM_DATE && S.timer.start ? S.timer.start : Date.now();
     const seconds = Math.max(0, Math.min(9000, Math.round((Date.now() - start) / 1000)));
     try {
@@ -1135,9 +1184,10 @@ const BACKLOG = [
       }),
       });
       if (r.status === 401) { location.replace("/login"); return; }
-      if (!r.ok) { alert("Não foi possível corrigir agora. Tente de novo."); return; }
+      if (!r.ok) { SIM_UI.finishing = false; if (auto) SIM_UI.autoFailed = true; alert("Não foi possível corrigir agora. Tente de novo."); return; }
       const result = await r.json();
       SIM.finished = true;
+      SIM.autoFinished = Boolean(auto);
       SIM.session = { hits: result.hits, total: result.total, seconds: result.seconds, breakdown: result.breakdown, finished_at: result.finished_at };
       SIM.questions = result.questions;
       SIM.finish = result;
@@ -1147,9 +1197,12 @@ const BACKLOG = [
       S.timer = null;
       save();
       renderChrome();
+      SIM_UI.finishing = false;
       viewName = "simulado";
       go("simulado");
     } catch (err) {
+      SIM_UI.finishing = false;
+      if (auto) SIM_UI.autoFailed = true;
       alert("Sem conexão. A correção não foi enviada; tente de novo.");
     }
   }
@@ -1184,6 +1237,7 @@ const BACKLOG = [
     return '<div class="sim-result"><p class="kicker">Resultado do simulado · ' + br(SIM_DATE) + "</p>" +
       "<h1>" + hits + " de " + total + " · " + pct + "%</h1>" +
       '<p class="lesson-sub">' + (SIM.questions.length < 50 ? "Parcial: " + SIM.questions.length + " de 50 questões publicadas. " : "") +
+      (SIM.autoFinished ? "Tempo esgotado — corrigido automaticamente. " : "") +
       "Placar por disciplina e correção abaixo.</p>" +
       (rows ? '<div class="dist-wrap sim-breakdown"><table class="dist"><thead><tr><th>Disciplina</th><th>Acertos</th></tr></thead><tbody>' + rows + "</tbody></table></div>" : "") +
       (criteria.length ? '<p class="b-text"><strong>Critérios do edital:</strong> ' + criteria.map(esc).join(" · ") + "</p>" : "") +
@@ -1198,6 +1252,7 @@ const BACKLOG = [
       return;
     }
     if (!SIM.prepared) {
+      setSimTopbar(false);
       const day = dayByDate(SIM.date);
       view.innerHTML = '<button class="btn ghost lesson-back" data-nav="hoje">← Hoje</button>' +
         '<div class="card lesson-empty"><p class="kicker">Simulado em preparação</p>' +
@@ -1207,6 +1262,7 @@ const BACKLOG = [
       return;
     }
     if (SIM.finished) {
+      setSimTopbar(false);
       view.innerHTML = '<button class="btn ghost lesson-back" data-nav="hoje">← Hoje</button>' + simResultHTML();
       return;
     }
@@ -1214,6 +1270,7 @@ const BACKLOG = [
     const day = dayByDate(SIM_DATE);
     const answered = SIM.questions.filter((q) => q.answered).length;
     const remaining = simRemaining();
+    setSimTopbar(true);
     view.innerHTML = '<div class="sim-head-view"><button class="btn ghost lesson-back" data-nav="hoje">← Hoje</button>' +
       '<div class="sim-top"><div><p class="kicker">Simulado · ' + br(SIM_DATE) + "</p>" +
       "<h1>" + esc(day ? day.titulo : "Simulado de domingo") + "</h1>" +
