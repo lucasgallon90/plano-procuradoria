@@ -38,7 +38,7 @@
   };
 
   /* ---------------- state ---------------- */
-  const blank = () => ({ done: {}, notes: {}, errors: [], checkin: {}, sim: {}, lessons: {}, sugestoes: [], timer: null, ts: { progress: {}, errors: {}, sims: {} } });
+  const blank = () => ({ done: {}, notes: {}, errors: [], checkin: {}, sim: {}, lessons: {}, simPicks: {}, sugestoes: [], timer: null, ts: { progress: {}, errors: {}, sims: {} } });
   let S = blank();
   try {
     const raw = localStorage.getItem(KEY);
@@ -50,6 +50,7 @@
 
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : "e-" + Date.now() + "-" + Math.random().toString(16).slice(2));
   S.ts = S.ts || { progress: {}, errors: {}, sims: {} };
+  S.simPicks = S.simPicks || {};
   S.ts.progress = S.ts.progress || {};
   S.ts.errors = S.ts.errors || {};
   S.ts.sims = S.ts.sims || {};
@@ -1032,6 +1033,12 @@ const BACKLOG = [
         return;
       }
     }
+    if (!data.finished) {
+      const picks = (S.simPicks && S.simPicks[date]) || {};
+      (data.questions || []).forEach((q) => {
+        if (Object.prototype.hasOwnProperty.call(picks, q.id)) { q.choice = picks[q.id]; q.answered = true; }
+      });
+    }
     SIM = data;
     SIM_DATE = date;
     SIM_UI.index = 0;
@@ -1088,35 +1095,18 @@ const BACKLOG = [
     if (count) count.textContent = SIM.questions.filter((q) => q.answered).length + "/" + SIM.questions.length;
   }
 
-  async function saveSimChoice(choice) {
-    if (!SIM || SIM.finished || SIM_UI.saving) return;
+  function saveSimChoice(choice) {
+    if (!SIM || SIM.finished) return;
     const q = SIM.questions[SIM_UI.index];
     if (!q) return;
-    const previous = q.choice;
     q.choice = choice;
     q.answered = true;
-    SIM_UI.saving = true;
+    S.simPicks[SIM_DATE] = S.simPicks[SIM_DATE] || {};
+    S.simPicks[SIM_DATE][q.id] = choice;
+    save();
     renderSimQuestion();
-    try {
-      const r = await fetch("/api/app?action=sim-answer", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question_id: q.id, choice: choice }),
-      });
-      if (r.status === 401) { location.replace("/login"); return; }
-      if (r.status === 409) { SIM_CACHE[SIM_DATE] = null; SIM = null; await openSimulado(SIM_DATE); return; }
-      if (!r.ok) throw new Error("save");
-      const state = $("#simSaveState");
-      if (state) state.textContent = "Resposta salva.";
-    } catch (err) {
-      q.choice = previous;
-      q.answered = previous !== null;
-      renderSimQuestion();
-      const state = $("#simSaveState");
-      if (state) state.textContent = "Não consegui salvar. Tente de novo.";
-    } finally {
-      SIM_UI.saving = false;
-    }
+    const state = $("#simSaveState");
+    if (state) state.textContent = "Resposta salva neste aparelho.";
   }
 
   function goSimQuestion(index) {
@@ -1138,7 +1128,11 @@ const BACKLOG = [
       const r = await fetch("/api/app?action=sim-finish", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ date: SIM_DATE, seconds: seconds }),
+        body: JSON.stringify({
+        date: SIM_DATE,
+        seconds: seconds,
+        answers: SIM.questions.filter((q) => q.choice !== null && q.choice !== undefined).map((q) => ({ question_id: q.id, choice: q.choice })),
+      }),
       });
       if (r.status === 401) { location.replace("/login"); return; }
       if (!r.ok) { alert("Não foi possível corrigir agora. Tente de novo."); return; }
@@ -1149,6 +1143,7 @@ const BACKLOG = [
       SIM.finish = result;
       SIM_CACHE[SIM_DATE] = SIM;
       S.sim[SIM_DATE] = result.hits;
+      delete S.simPicks[SIM_DATE];
       S.timer = null;
       save();
       renderChrome();

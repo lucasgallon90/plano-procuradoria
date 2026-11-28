@@ -536,14 +536,20 @@ async function postSimFinish(req, res, user) {
     if (!questions.length) return json(res, 404, { error: "sem_questoes" });
 
     const attempts = await sql`
-      select question_id, last_choice, last_correct from public.question_attempts where user_id = ${user.user_id}
+      select question_id, last_choice, last_correct, attempts, history from public.question_attempts where user_id = ${user.user_id}
     `;
     const map = new Map(attempts.map((a) => [a.question_id, a]));
+    const provided = Array.isArray(input.answers)
+      ? new Map(input.answers.map((a) => [String(a.question_id), parseInt(a.choice, 10)]))
+      : null;
     const breakdown = {};
     let hits = 0;
     const corrections = questions.map((q) => {
       const a = map.get(q.id);
-      const correct = Boolean(a && a.last_correct);
+      const providedChoice = provided && provided.has(q.id) ? provided.get(q.id) : undefined;
+      const choice = providedChoice !== undefined ? providedChoice : (a ? a.last_choice : null);
+      const valid = choice !== null && choice !== undefined && choice >= 0 && choice <= 3;
+      const correct = valid && choice === q.answer_index;
       if (correct) hits++;
       if (!breakdown[q.discipline]) breakdown[q.discipline] = { total: 0, hits: 0 };
       breakdown[q.discipline].total++;
@@ -551,7 +557,7 @@ async function postSimFinish(req, res, user) {
       return {
         id: q.id, number: q.number, discipline: q.discipline, stem: q.stem,
         alternatives: arr(q.alternatives), answer_index: q.answer_index, explanation: q.explanation, law: q.law || "",
-        choice: a ? a.last_choice : null, correct,
+        choice: valid ? choice : null, correct,
       };
     });
 
@@ -568,6 +574,20 @@ async function postSimFinish(req, res, user) {
       returning id, finished_at
     `;
     const sessionId = rows[0].id;
+
+    for (const q of corrections) {
+      if (q.choice === null || q.choice === undefined) continue;
+      const existing = map.get(q.id);
+      const history = arr(existing?.history || []);
+      history.push({ choice: q.choice, correct: q.correct, at: new Date().toISOString() });
+      await sql`
+        insert into public.question_attempts (user_id, question_id, attempts, last_choice, last_correct, history, updated_at)
+        values (${user.user_id}, ${q.id}, ${(existing?.attempts || 0) + 1}, ${q.choice}, ${q.correct}, ${JSON.stringify(history)}::jsonb, now())
+        on conflict (user_id, question_id) do update
+          set attempts = excluded.attempts, last_choice = excluded.last_choice, last_correct = excluded.last_correct,
+              history = excluded.history, updated_at = now()
+      `;
+    }
 
     for (const q of corrections) {
       if (q.choice === null || q.choice === undefined || q.correct) continue;
