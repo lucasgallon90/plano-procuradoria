@@ -416,7 +416,7 @@ window.PLANO = {"meta":{"titulo":"Plano Procuradoria","sub":"FUNDATEC 1108 · Ca
   };
 
   /* ---------------- state ---------------- */
-  const blank = () => ({ done: {}, notes: {}, errors: [], checkin: {}, sim: {}, timer: null });
+  const blank = () => ({ done: {}, notes: {}, errors: [], checkin: {}, sim: {}, sugestoes: [], timer: null });
   let S = blank();
   try {
     const raw = localStorage.getItem(KEY);
@@ -752,6 +752,7 @@ window.PLANO = {"meta":{"titulo":"Plano Procuradoria","sub":"FUNDATEC 1108 · Ca
   };
 
   const BACKLOG = [
+    { s: "done", w: "Hoje", t: "Sugestões da usuária", d: "Formulário em Novidades: cada sugestão vai por e-mail e é analisada todo dia pelo Plano Procuradoria, que passa as viáveis para o Engenheiro da Plataforma." },
     { s: "done", w: "Hoje", t: "Cronograma completo até 25/01", d: "59 dias, 214 blocos, 8 simulados de domingo e 3 marcos de revisão de 15 dias, montados a partir do conteúdo programático do edital." },
     { s: "done", w: "Hoje", t: "Menu lateral recolhível", d: "No desktop recolhe para ícones; no celular abre como gaveta. O estado fica salvo." },
     { s: "done", w: "Hoje", t: "Progresso e caderno de erros", d: "Tudo salvo no aparelho: blocos concluídos, anotações do dia, erros por disciplina e motivo." },
@@ -771,11 +772,60 @@ window.PLANO = {"meta":{"titulo":"Plano Procuradoria","sub":"FUNDATEC 1108 · Ca
     view.innerHTML =
       '<div class="card hero"><p class="kicker">Versão 0.9</p><h2>O que já entrou e o que vem</h2>' +
       '<p class="goals">Backlog vivo da plataforma. Cada item entra só depois de testado no celular.</p></div>' +
+      '<div class="section-head"><h2>Sugestões</h2></div>' +
+      '<div class="card" style="padding:16px;margin-bottom:12px">' +
+      '<p class="b-text">Sua ideia vai por e-mail para o assistente. Ele analisa todo dia se dá para implementar com segurança e qualidade, e responde.</p>' +
+      '<form id="sugForm" style="margin-top:12px">' +
+      '<div class="field"><label for="s-titulo">O que você quer melhorar?</label>' +
+      '<input id="s-titulo" type="text" required placeholder="ex.: quero um resumo do dia em uma tela só"></div>' +
+      '<div class="field"><label for="s-detalhe">Como seria ideal para você</label>' +
+      '<textarea id="s-detalhe" placeholder="O que te atrapalha hoje e como ficaria melhor no celular."></textarea></div>' +
+      '<div class="field"><label for="s-tipo">Tipo</label><select id="s-tipo">' +
+      '<option>Meu estudo</option><option>Interface</option><option>Conteúdo</option><option>Outro</option></select></div>' +
+      '<div class="btn-row"><button class="btn primary" type="submit">' + ICON.mail + ' Enviar sugestão</button></div></form></div>' +
+      '<div id="sugList">' + sugListHTML() + "</div>" +
       '<div class="section-head"><h2>Backlog</h2></div>' +
       '<ul class="log">' + BACKLOG.map((x) =>
         '<li><span class="st ' + x.s + '"></span><div><span class="when">' + LABEL[x.s] + " · " + esc(x.w) + "</span><h3>" + esc(x.t) + "</h3><p>" + esc(x.d) + "</p></div></li>").join("") +
       "</ul>";
+
+    $("#sugForm").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const titulo = $("#s-titulo").value.trim();
+      if (!titulo) return;
+      const item = {
+        id: String(Date.now()),
+        data: todayISO(),
+        titulo: titulo,
+        detalhe: $("#s-detalhe").value.trim(),
+        tipo: $("#s-tipo").value,
+        status: "enviada",
+      };
+      S.sugestoes.push(item);
+      save();
+      const body =
+        "Sugestão para a plataforma Plano Procuradoria\n\n" +
+        "Título: " + item.titulo + "\n" +
+        "Tipo: " + item.tipo + "\n" +
+        "Data: " + br(item.data) + "\n\n" +
+        (item.detalhe ? "Como seria ideal: " + item.detalhe + "\n\n" : "") +
+        "Enviada pela aba Novidades.\n";
+      location.href =
+        "mailto:lucasgallon90@gmail.com?subject=" +
+        encodeURIComponent("SUGESTAO " + item.data + " " + item.id.slice(-4)) +
+        "&body=" + encodeURIComponent(body);
+      $("#sugList").innerHTML = sugListHTML();
+      ev.target.reset();
+    });
   };
+
+  function sugListHTML() {
+    if (!S.sugestoes.length) return '<p class="muted">Nenhuma sugestão sua ainda.</p>';
+    return S.sugestoes.slice().reverse().map((s) =>
+      '<div class="err-item"><div class="top"><strong>' + esc(s.titulo) + '</strong><span class="pill">' + esc(s.tipo) + "</span></div>" +
+      (s.detalhe ? "<p>" + esc(s.detalhe) + "</p>" : "") +
+      '<p class="mini">' + br(s.data) + " · " + esc(s.status || "enviada") + "</p></div>").join("");
+  }
 
   function pretty(raw) {
     const map = {
