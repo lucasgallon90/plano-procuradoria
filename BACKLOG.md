@@ -21,6 +21,9 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 5. **P2 · Registro de deploy** — Engenheiro — 29/11.
    Aceite: `deploy-log.md` criado, com `bea2503` como primeira linha.
    Não pode quebrar: nada de dado pessoal além do primeiro nome.
+6. **P1 · Correções de UI e tema claro/escuro** — UX (auditoria e spec) e Engenheiro (execução) — deploy em 29/11, a partir das 18:00 BRT.
+   Aceite: bugs P0/P1 da auditoria corrigidos nos dois temas, em 390 e 768 px; seletor Sistema/Claro/Escuro com persistência no aparelho, sem piscar no carregamento e com `theme-color` atualizado; bug do caderno ao encerrar o simulado incluído no mesmo lote.
+   Não pode quebrar: simulado de 29/11, login, progresso, import, fila offline; nada de biblioteca nova.
 
 Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico de simulados — entram depois que a cadência de conteúdo estabilizar.
 
