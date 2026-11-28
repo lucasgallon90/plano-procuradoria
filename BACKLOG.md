@@ -24,6 +24,12 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 
 Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico de simulados — entram depois que a cadência de conteúdo estabilizar.
 
+## Bugs e dívidas registrados
+
+- **Caderno e badge não atualizam ao encerrar o simulado (P2, visual).** QA reproduziu: erros entram no Neon, mas a tela mantém a contagem antiga até recarregar. Sem perda de dado. Correção sugerida: mesclar o retorno da API em `S.errors` e re-renderizar. Entra depois do simulado de 29/11, não antes.
+- **Conta de teste em produção** (`teste.sim@example.com`). QA limpou os dados (erros, sessões e tentativas zerados), mas a conta segue cadastrada. Remover quando o QA confirmar que não precisa mais dela.
+- **Retomada do simulado só no mesmo aparelho** — respostas ficam no `localStorage`; não há tabela de respostas no servidor. Aceito por ora; vira item se ela reclamar.
+
 ## No ar
 - **Login e progresso no banco** — E-mail e senha, sessão de 30 dias. Progresso, erros, aulas e simulados no Postgres e de volta em qualquer aparelho.
 - **Aula completa por dia** — Leitor com módulos, seções recolhíveis, exemplos, jurisprudência conferida e progresso por seção.
