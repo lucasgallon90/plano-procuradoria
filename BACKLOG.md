@@ -33,6 +33,10 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
    Por quê agora: o banco só tem 28/11, 29/11 e 30/11; em 01/12 o site abriria "em preparação". Faltam 44 dias de aula até a prova, e o build de 30/11 é escrito à mão — não escala.
    Estado (29/11, 21:55 BRT): entregue e conferido no Neon. `conteudo/build_day.py` lê spec do dia + jurisprudência, valida e equilibra 5/5/5/5. 01/12, 02/12 e 03/12 no ar com 2 módulos, 14 seções e 20 questões cada; 03/12 declara a lacuna de contrato individual numa seção, sem tese inventada. 28/11, 29/11 e 30/11 intactos. Fila seguinte: 04/12 a 06/12.
 
+8. **P0 · Simulado de 06/12** — Engenheiro (conteúdo) e Curador (conferência jurídica) — 05/12 20:00.
+   Aceite: 50 questões novas, distribuição do `edital-fatos.md`, 4 alternativas, base legal e explicação, gabarito equilibrado, import idempotente por `kind=simulado` e (date, number); nenhuma questão reaproveitada de 29/11. O Curador confere base legal e gabarito antes de liberar.
+   Não pode quebrar: simulado de 29/11, aulas de 28/11 a 08/12, progresso da Mariana.
+
 Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico de simulados — entram depois que a cadência de conteúdo estabilizar.
 
 ## Bugs e dívidas registrados
