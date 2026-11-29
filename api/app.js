@@ -36,38 +36,74 @@ function cleanText(value) {
   return String(value || "").split(/"\s*data-/)[0].trim();
 }
 
+async function resolveConcurso(req, res, user) {
+  const input = (() => { try { return body(req); } catch { return {}; } })();
+  const slug = String(req.query?.concurso || input.concurso || "").trim();
+  if (slug) {
+    const rows = await sql`
+      select c.id, c.slug, c.name, c.status
+      from public.concursos c
+      join public.user_concursos uc on uc.concurso_id = c.id and uc.user_id = ${user.user_id}
+      where c.slug = ${slug}
+      limit 1
+    `;
+    if (!rows.length) { json(res, 403, { error: "concurso_sem_vinculo" }); return null; }
+    return rows[0];
+  }
+  const rows = await sql`
+    select c.id, c.slug, c.name, c.status
+    from public.users u join public.concursos c on c.id = u.concurso_id
+    where u.id = ${user.user_id}
+    limit 1
+  `;
+  if (!rows.length) { json(res, 403, { error: "concurso_nao_definido" }); return null; }
+  return rows[0];
+}
+
+function sessionClientId(conc, kind, date) {
+  return conc.slug === "caxias-procuradoria-2027" ? kind + "-" + date : kind + "-" + conc.slug + "-" + date;
+}
+
 async function getState(req, res, user) {
   if (!only(req, res, ["GET"])) return;
+  const conc = await resolveConcurso(req, res, user);
+  if (!conc) return;
   try {
-    const [progress, errors, sims, lessons, lessonDays] = await Promise.all([
+    const [progress, errors, sims, lessons, lessonDays, concursos] = await Promise.all([
       sql`
         select to_char(date, 'YYYY-MM-DD') as date, blocks_done, minutes, notes, checkin,
                extract(epoch from updated_at) * 1000 as updated_ms
-        from public.day_progress where user_id = ${user.user_id}
+        from public.day_progress where user_id = ${user.user_id} and concurso_id = ${conc.id}
       `,
       sql`
         select client_id, to_char(date, 'YYYY-MM-DD') as date, discipline, question,
                chosen, answer, explanation, reason, note,
                extract(epoch from updated_at) * 1000 as updated_ms
-        from public.wrong_answers where user_id = ${user.user_id}
+        from public.wrong_answers where user_id = ${user.user_id} and concurso_id = ${conc.id}
       `,
       sql`
         select client_id, to_char(date, 'YYYY-MM-DD') as date, title, total, hits, seconds,
                extract(epoch from updated_at) * 1000 as updated_ms
         from public.study_sessions
-        where user_id = ${user.user_id} and kind = 'simulado'
+        where user_id = ${user.user_id} and concurso_id = ${conc.id} and kind = 'simulado'
       `,
       sql`
         select to_char(date, 'YYYY-MM-DD') as date, hits, total, seconds, title,
                extract(epoch from updated_at) * 1000 as updated_ms
         from public.study_sessions
-        where user_id = ${user.user_id} and kind = 'lesson'
+        where user_id = ${user.user_id} and concurso_id = ${conc.id} and kind = 'lesson'
       `,
       sql`
         select to_char(date, 'YYYY-MM-DD') as date, sections_read,
                completed_at is not null as completed,
                extract(epoch from updated_at) * 1000 as updated_ms
-        from public.lesson_progress where user_id = ${user.user_id}
+        from public.lesson_progress where user_id = ${user.user_id} and concurso_id = ${conc.id}
+      `,
+      sql`
+        select c.slug, c.name, c.orgao, c.banca, to_char(c.exam_date, 'YYYY-MM-DD') as exam_date, c.status
+        from public.concursos c join public.user_concursos uc on uc.concurso_id = c.id
+        where uc.user_id = ${user.user_id}
+        order by c.exam_date nulls last, c.slug
       `,
     ]);
     json(res, 200, {
@@ -76,6 +112,8 @@ async function getState(req, res, user) {
       sims: sims.map((r) => ({ ...r, updated_ms: Number(r.updated_ms) })),
       lessons: lessons.map((r) => ({ ...r, updated_ms: Number(r.updated_ms) })),
       lessonDays: lessonDays.map((r) => ({ ...r, updated_ms: Number(r.updated_ms) })),
+      concurso: { slug: conc.slug, name: conc.name, status: conc.status },
+      concursos,
     });
   } catch (err) {
     console.error("state", err.message);
@@ -86,6 +124,8 @@ async function getState(req, res, user) {
 async function postProgress(req, res, user) {
   if (!only(req, res, ["POST"])) return;
   if (!sameOrigin(req)) return json(res, 403, { error: "origin" });
+  const conc = await resolveConcurso(req, res, user);
+  if (!conc) return;
   const input = body(req);
   const done = obj(input.blocks_done);
   if (!isDate(input.date) || !input.blocks_done || Array.isArray(input.blocks_done)) return json(res, 400, { error: "payload" });
@@ -99,9 +139,9 @@ async function postProgress(req, res, user) {
   const updated = timestamp(input.updated_at);
   try {
     await sql`
-      insert into public.day_progress (user_id, date, blocks_done, minutes, notes, checkin, updated_at)
-      values (${user.user_id}, ${input.date}, ${JSON.stringify(filtered)}::jsonb, ${minutes}, ${notes}, ${checkin}, ${updated})
-      on conflict (user_id, date) do update
+      insert into public.day_progress (user_id, concurso_id, date, blocks_done, minutes, notes, checkin, updated_at)
+      values (${user.user_id}, ${conc.id}, ${input.date}, ${JSON.stringify(filtered)}::jsonb, ${minutes}, ${notes}, ${checkin}, ${updated})
+      on conflict (user_id, concurso_id, date) do update
         set blocks_done = excluded.blocks_done, minutes = excluded.minutes, notes = excluded.notes,
             checkin = excluded.checkin, updated_at = excluded.updated_at
       where excluded.updated_at > public.day_progress.updated_at
@@ -116,11 +156,13 @@ async function postProgress(req, res, user) {
 async function handleErrors(req, res, user) {
   if (!only(req, res, ["POST", "DELETE"])) return;
   if (!sameOrigin(req)) return json(res, 403, { error: "origin" });
+  const conc = await resolveConcurso(req, res, user);
+  if (!conc) return;
   try {
     if (req.method === "DELETE") {
       const clientId = String(req.query?.client_id || "").slice(0, 100);
       if (!clientId) return json(res, 400, { error: "client_id" });
-      await sql`delete from public.wrong_answers where user_id = ${user.user_id} and client_id = ${clientId}`;
+      await sql`delete from public.wrong_answers where user_id = ${user.user_id} and concurso_id = ${conc.id} and client_id = ${clientId}`;
       return json(res, 200, { ok: true });
     }
     const input = body(req);
@@ -135,9 +177,9 @@ async function handleErrors(req, res, user) {
     const answer = Number.isInteger(input.answer) ? input.answer : null;
     await sql`
       insert into public.wrong_answers
-        (user_id, client_id, date, discipline, question, chosen, answer, explanation, reason, note, updated_at)
+        (user_id, concurso_id, client_id, date, discipline, question, chosen, answer, explanation, reason, note, updated_at)
       values
-        (${user.user_id}, ${clientId}, ${input.date}, ${discipline}, ${question}, ${chosen}, ${answer}, ${note}, ${reason}, ${note}, ${updated})
+        (${user.user_id}, ${conc.id}, ${clientId}, ${input.date}, ${discipline}, ${question}, ${chosen}, ${answer}, ${note}, ${reason}, ${note}, ${updated})
       on conflict (user_id, client_id) do update
         set date = excluded.date, discipline = excluded.discipline, question = excluded.question,
             chosen = excluded.chosen, answer = excluded.answer, explanation = excluded.explanation,
@@ -154,6 +196,8 @@ async function handleErrors(req, res, user) {
 async function postSim(req, res, user) {
   if (!only(req, res, ["POST"])) return;
   if (!sameOrigin(req)) return json(res, 403, { error: "origin" });
+  const conc = await resolveConcurso(req, res, user);
+  if (!conc) return;
   const input = body(req);
   if (!isDate(input.date)) return json(res, 400, { error: "date" });
   const total = Math.max(1, Math.min(100, parseInt(input.total, 10) || 50));
@@ -162,8 +206,8 @@ async function postSim(req, res, user) {
   const updated = timestamp(input.updated_at);
   try {
     await sql`
-      insert into public.study_sessions (user_id, client_id, date, kind, title, total, hits, seconds, updated_at)
-      values (${user.user_id}, ${"sim-" + input.date}, ${input.date}, 'simulado', 'Simulado', ${total}, ${hits}, ${seconds}, ${updated})
+      insert into public.study_sessions (user_id, concurso_id, client_id, date, kind, title, total, hits, seconds, updated_at)
+      values (${user.user_id}, ${conc.id}, ${sessionClientId(conc, "sim", input.date)}, ${input.date}, 'simulado', 'Simulado', ${total}, ${hits}, ${seconds}, ${updated})
       on conflict (user_id, client_id) do update
         set total = excluded.total, hits = excluded.hits, seconds = excluded.seconds, updated_at = excluded.updated_at
       where excluded.updated_at > public.study_sessions.updated_at
@@ -243,14 +287,16 @@ async function getLesson(req, res, user) {
   if (!only(req, res, ["GET"])) return;
   const date = String(req.query?.date || "");
   if (!isDate(date)) return json(res, 400, { error: "date" });
+  const conc = await resolveConcurso(req, res, user);
+  if (!conc) return;
 
   try {
     const [lessons, sections, questions, progress, session] = await Promise.all([
-      sql`select id, module_slug, title, discipline, jurisprudence from public.lessons where date = ${date} order by position, module_slug`,
+      sql`select id, module_slug, title, discipline, jurisprudence from public.lessons where date = ${date} and concurso_id = ${conc.id} order by position, module_slug`,
       sql`
         select s.id, s.lesson_id, s.position, s.heading, s.body, s.example, s.law, s.trap
         from public.lesson_sections s join public.lessons l on l.id = s.lesson_id
-        where l.date = ${date} and s.active = true
+        where l.date = ${date} and l.concurso_id = ${conc.id} and s.active = true
         order by l.position, s.position
       `,
       sql`
@@ -258,11 +304,11 @@ async function getLesson(req, res, user) {
                a.last_choice, a.last_correct, a.attempts
         from public.lesson_questions q
         left join public.question_attempts a on a.question_id = q.id and a.user_id = ${user.user_id}
-        where q.date = ${date} and q.active = true
+        where q.date = ${date} and q.concurso_id = ${conc.id} and q.active = true
         order by q.number
       `,
-      sql`select sections_read, completed_at from public.lesson_progress where user_id = ${user.user_id} and date = ${date}`,
-      sql`select hits, total, seconds from public.study_sessions where user_id = ${user.user_id} and client_id = ${"lesson-" + date}`,
+      sql`select sections_read, completed_at from public.lesson_progress where user_id = ${user.user_id} and concurso_id = ${conc.id} and date = ${date}`,
+      sql`select hits, total, seconds from public.study_sessions where user_id = ${user.user_id} and client_id = ${sessionClientId(conc, "lesson", date)}`,
     ]);
 
     const modules = lessons.map((l) => ({
@@ -309,23 +355,25 @@ async function getLesson(req, res, user) {
 async function postLessonProgress(req, res, user) {
   if (!only(req, res, ["POST"])) return;
   if (!sameOrigin(req)) return json(res, 403, { error: "origin" });
+  const conc = await resolveConcurso(req, res, user);
+  if (!conc) return;
   const input = body(req);
   if (!isDate(input.date) || !input.section_id) return json(res, 400, { error: "payload" });
   try {
     const section = await sql`
       select s.id from public.lesson_sections s join public.lessons l on l.id = s.lesson_id
-      where s.id = ${input.section_id} and l.date = ${input.date} and s.active = true
+      where s.id = ${input.section_id} and l.date = ${input.date} and l.concurso_id = ${conc.id} and s.active = true
     `;
     if (!section.length) return json(res, 404, { error: "section" });
 
-    const current = await sql`select sections_read from public.lesson_progress where user_id = ${user.user_id} and date = ${input.date}`;
+    const current = await sql`select sections_read from public.lesson_progress where user_id = ${user.user_id} and concurso_id = ${conc.id} and date = ${input.date}`;
     const read = obj(current[0]?.sections_read);
     if (input.read === true) read[input.section_id] = true; else delete read[input.section_id];
 
     await sql`
-      insert into public.lesson_progress (user_id, date, sections_read, updated_at)
-      values (${user.user_id}, ${input.date}, ${JSON.stringify(read)}::jsonb, now())
-      on conflict (user_id, date) do update set sections_read = excluded.sections_read, updated_at = now()
+      insert into public.lesson_progress (user_id, concurso_id, date, sections_read, updated_at)
+      values (${user.user_id}, ${conc.id}, ${input.date}, ${JSON.stringify(read)}::jsonb, now())
+      on conflict (user_id, concurso_id, date) do update set sections_read = excluded.sections_read, updated_at = now()
     `;
     json(res, 200, { ok: true, sections_read: read });
   } catch (err) {
@@ -337,6 +385,8 @@ async function postLessonProgress(req, res, user) {
 async function postAnswer(req, res, user) {
   if (!only(req, res, ["POST"])) return;
   if (!sameOrigin(req)) return json(res, 403, { error: "origin" });
+  const conc = await resolveConcurso(req, res, user);
+  if (!conc) return;
   const input = body(req);
   const choice = parseInt(input.choice, 10);
   const seconds = Math.max(0, Math.min(86400, parseInt(input.seconds, 10) || 0));
@@ -345,11 +395,12 @@ async function postAnswer(req, res, user) {
   try {
     const rows = await sql`
       select id, to_char(date, 'YYYY-MM-DD') as date, discipline, stem, answer_index, explanation, law
-      from public.lesson_questions where id = ${input.question_id} and active = true
+      from public.lesson_questions where id = ${input.question_id} and concurso_id = ${conc.id} and active = true
     `;
     if (!rows.length) return json(res, 404, { error: "question" });
     const q = rows[0];
     const correct = choice === q.answer_index;
+    const sid = sessionClientId(conc, "lesson", q.date);
 
     const existing = await sql`
       select attempts, history from public.question_attempts where user_id = ${user.user_id} and question_id = ${q.id}
@@ -359,19 +410,19 @@ async function postAnswer(req, res, user) {
     const attempts = (existing[0]?.attempts || 0) + 1;
 
     await sql`
-      insert into public.question_attempts (user_id, question_id, attempts, last_choice, last_correct, history, updated_at)
-      values (${user.user_id}, ${q.id}, ${attempts}, ${choice}, ${correct}, ${JSON.stringify(history)}::jsonb, now())
+      insert into public.question_attempts (user_id, concurso_id, question_id, attempts, last_choice, last_correct, history, updated_at)
+      values (${user.user_id}, ${conc.id}, ${q.id}, ${attempts}, ${choice}, ${correct}, ${JSON.stringify(history)}::jsonb, now())
       on conflict (user_id, question_id) do update
         set attempts = excluded.attempts, last_choice = excluded.last_choice, last_correct = excluded.last_correct,
             history = excluded.history, updated_at = now()
     `;
 
-    const totalRows = await sql`select count(*)::int as n from public.lesson_questions where date = ${q.date} and active = true`;
+    const totalRows = await sql`select count(*)::int as n from public.lesson_questions where date = ${q.date} and concurso_id = ${conc.id} and active = true`;
     const total = totalRows[0]?.n || 0;
 
     const sessionRows = await sql`
-      insert into public.study_sessions (user_id, client_id, date, kind, title, total, hits, seconds, updated_at)
-      values (${user.user_id}, ${"lesson-" + q.date}, ${q.date}, 'lesson', 'Aula', ${total}, 0, ${seconds}, now())
+      insert into public.study_sessions (user_id, concurso_id, client_id, date, kind, title, total, hits, seconds, updated_at)
+      values (${user.user_id}, ${conc.id}, ${sid}, ${q.date}, 'lesson', 'Aula', ${total}, 0, ${seconds}, now())
       on conflict (user_id, client_id) do update
         set total = excluded.total, seconds = greatest(public.study_sessions.seconds, excluded.seconds), updated_at = now()
       returning id
@@ -381,12 +432,12 @@ async function postAnswer(req, res, user) {
     const hitRows = await sql`
       select count(*)::int as n
       from public.question_attempts a join public.lesson_questions l on l.id = a.question_id
-      where a.user_id = ${user.user_id} and l.date = ${q.date} and l.active = true and a.last_correct = true
+      where a.user_id = ${user.user_id} and l.date = ${q.date} and l.concurso_id = ${conc.id} and l.active = true and a.last_correct = true
     `;
     const hits = hitRows[0]?.n || 0;
     await sql`
       update public.study_sessions set hits = ${hits}, updated_at = now()
-      where user_id = ${user.user_id} and client_id = ${"lesson-" + q.date}
+      where user_id = ${user.user_id} and client_id = ${sid}
     `;
 
     if (!correct) {
@@ -404,22 +455,22 @@ async function postAnswer(req, res, user) {
     const answeredRows = await sql`
       select count(*)::int as n
       from public.question_attempts a join public.lesson_questions l on l.id = a.question_id
-      where a.user_id = ${user.user_id} and l.date = ${q.date} and l.active = true
+      where a.user_id = ${user.user_id} and l.date = ${q.date} and l.concurso_id = ${conc.id} and l.active = true
     `;
     const answered = answeredRows[0]?.n || 0;
     const completed = total > 0 && answered >= total;
 
     if (completed) {
       await sql`
-        insert into public.lesson_progress (user_id, date, completed_at, updated_at)
-        values (${user.user_id}, ${q.date}, now(), now())
-        on conflict (user_id, date) do update
+        insert into public.lesson_progress (user_id, concurso_id, date, completed_at, updated_at)
+        values (${user.user_id}, ${conc.id}, ${q.date}, now(), now())
+        on conflict (user_id, concurso_id, date) do update
           set completed_at = coalesce(public.lesson_progress.completed_at, now()), updated_at = now()
       `;
       await sql`
-        insert into public.day_progress (user_id, date, blocks_done, minutes, notes, checkin, updated_at)
-        values (${user.user_id}, ${q.date}, '{}'::jsonb, 0, '', true, now())
-        on conflict (user_id, date) do update set checkin = true, updated_at = now()
+        insert into public.day_progress (user_id, concurso_id, date, blocks_done, minutes, notes, checkin, updated_at)
+        values (${user.user_id}, ${conc.id}, ${q.date}, '{}'::jsonb, 0, '', true, now())
+        on conflict (user_id, concurso_id, date) do update set checkin = true, updated_at = now()
       `;
     }
 
@@ -437,6 +488,8 @@ async function getSimulado(req, res, user) {
   if (!only(req, res, ["GET"])) return;
   const date = String(req.query?.date || "");
   if (!isDate(date)) return json(res, 400, { error: "date" });
+  const conc = await resolveConcurso(req, res, user);
+  if (!conc) return;
   try {
     const [rows, sessionRows] = await Promise.all([
       sql`
@@ -444,13 +497,13 @@ async function getSimulado(req, res, user) {
                a.last_choice, a.last_correct, a.attempts
         from public.lesson_questions q
         left join public.question_attempts a on a.question_id = q.id and a.user_id = ${user.user_id}
-        where q.date = ${date} and q.active = true
+        where q.date = ${date} and q.concurso_id = ${conc.id} and q.active = true
         order by q.number
       `,
       sql`
         select hits, total, seconds, breakdown, finished_at
         from public.study_sessions
-        where user_id = ${user.user_id} and client_id = ${"sim-" + date}
+        where user_id = ${user.user_id} and client_id = ${sessionClientId(conc, "sim", date)}
       `,
     ]);
     const session = sessionRows[0] || null;
@@ -482,19 +535,21 @@ async function getSimulado(req, res, user) {
 async function postSimAnswer(req, res, user) {
   if (!only(req, res, ["POST"])) return;
   if (!sameOrigin(req)) return json(res, 403, { error: "origin" });
+  const conc = await resolveConcurso(req, res, user);
+  if (!conc) return;
   const input = body(req);
   const choice = parseInt(input.choice, 10);
   if (!input.question_id || choice < 0 || choice > 3) return json(res, 400, { error: "payload" });
   try {
     const rows = await sql`
       select id, to_char(date, 'YYYY-MM-DD') as date, answer_index
-      from public.lesson_questions where id = ${input.question_id} and active = true
+      from public.lesson_questions where id = ${input.question_id} and concurso_id = ${conc.id} and active = true
     `;
     if (!rows.length) return json(res, 404, { error: "question" });
     const q = rows[0];
     const session = await sql`
       select finished_at from public.study_sessions
-      where user_id = ${user.user_id} and client_id = ${"sim-" + q.date}
+      where user_id = ${user.user_id} and client_id = ${sessionClientId(conc, "sim", q.date)}
     `;
     if (session[0] && session[0].finished_at) return json(res, 409, { error: "finalizado" });
 
@@ -506,8 +561,8 @@ async function postSimAnswer(req, res, user) {
     history.push({ choice, correct, at: new Date().toISOString() });
     const attempts = (existing[0]?.attempts || 0) + 1;
     await sql`
-      insert into public.question_attempts (user_id, question_id, attempts, last_choice, last_correct, history, updated_at)
-      values (${user.user_id}, ${q.id}, ${attempts}, ${choice}, ${correct}, ${JSON.stringify(history)}::jsonb, now())
+      insert into public.question_attempts (user_id, concurso_id, question_id, attempts, last_choice, last_correct, history, updated_at)
+      values (${user.user_id}, ${conc.id}, ${q.id}, ${attempts}, ${choice}, ${correct}, ${JSON.stringify(history)}::jsonb, now())
       on conflict (user_id, question_id) do update
         set attempts = excluded.attempts, last_choice = excluded.last_choice, last_correct = excluded.last_correct,
             history = excluded.history, updated_at = now()
@@ -522,6 +577,8 @@ async function postSimAnswer(req, res, user) {
 async function postSimFinish(req, res, user) {
   if (!only(req, res, ["POST"])) return;
   if (!sameOrigin(req)) return json(res, 403, { error: "origin" });
+  const conc = await resolveConcurso(req, res, user);
+  if (!conc) return;
   const input = body(req);
   if (!isDate(input.date)) return json(res, 400, { error: "date" });
   const seconds = Math.max(0, Math.min(86400, parseInt(input.seconds, 10) || 0));
@@ -530,7 +587,7 @@ async function postSimFinish(req, res, user) {
     const questions = await sql`
       select id, number, discipline, stem, alternatives, answer_index, explanation, law
       from public.lesson_questions
-      where date = ${input.date} and active = true
+      where date = ${input.date} and concurso_id = ${conc.id} and active = true
       order by number
     `;
     if (!questions.length) return json(res, 404, { error: "sem_questoes" });
@@ -564,9 +621,9 @@ async function postSimFinish(req, res, user) {
     const total = questions.length;
     const rows = await sql`
       insert into public.study_sessions
-        (user_id, client_id, date, kind, title, total, hits, seconds, breakdown, finished_at, updated_at)
+        (user_id, concurso_id, client_id, date, kind, title, total, hits, seconds, breakdown, finished_at, updated_at)
       values
-        (${user.user_id}, ${"sim-" + input.date}, ${input.date}, 'simulado', 'Simulado', ${total}, ${hits}, ${seconds}, ${JSON.stringify(breakdown)}::jsonb, now(), now())
+        (${user.user_id}, ${conc.id}, ${sessionClientId(conc, "sim", input.date)}, ${input.date}, 'simulado', 'Simulado', ${total}, ${hits}, ${seconds}, ${JSON.stringify(breakdown)}::jsonb, now(), now())
       on conflict (user_id, client_id) do update
         set total = excluded.total, hits = excluded.hits, seconds = excluded.seconds,
             breakdown = excluded.breakdown, finished_at = coalesce(public.study_sessions.finished_at, now()),
@@ -581,8 +638,8 @@ async function postSimFinish(req, res, user) {
       const history = arr(existing?.history || []);
       history.push({ choice: q.choice, correct: q.correct, at: new Date().toISOString() });
       await sql`
-        insert into public.question_attempts (user_id, question_id, attempts, last_choice, last_correct, history, updated_at)
-        values (${user.user_id}, ${q.id}, ${(existing?.attempts || 0) + 1}, ${q.choice}, ${q.correct}, ${JSON.stringify(history)}::jsonb, now())
+        insert into public.question_attempts (user_id, concurso_id, question_id, attempts, last_choice, last_correct, history, updated_at)
+        values (${user.user_id}, ${conc.id}, ${q.id}, ${(existing?.attempts || 0) + 1}, ${q.choice}, ${q.correct}, ${JSON.stringify(history)}::jsonb, now())
         on conflict (user_id, question_id) do update
           set attempts = excluded.attempts, last_choice = excluded.last_choice, last_correct = excluded.last_correct,
               history = excluded.history, updated_at = now()
@@ -593,9 +650,9 @@ async function postSimFinish(req, res, user) {
       if (q.choice === null || q.choice === undefined || q.correct) continue;
       await sql`
         insert into public.wrong_answers
-          (user_id, client_id, session_id, date, discipline, question, chosen, answer, explanation, reason, note, updated_at)
+          (user_id, concurso_id, client_id, session_id, date, discipline, question, chosen, answer, explanation, reason, note, updated_at)
         values
-          (${user.user_id}, ${q.id}, ${sessionId}, ${input.date}, ${q.discipline}, ${q.stem}, ${q.choice}, ${q.answer_index},
+          (${user.user_id}, ${conc.id}, ${q.id}, ${sessionId}, ${input.date}, ${q.discipline}, ${q.stem}, ${q.choice}, ${q.answer_index},
            ${q.explanation}, 'Simulado', ${(q.explanation + (q.law ? "\n\nBase legal: " + q.law : ""))}, now())
         on conflict (user_id, client_id) do update
           set chosen = excluded.chosen, answer = excluded.answer, explanation = excluded.explanation,
@@ -619,6 +676,10 @@ async function importLesson(req, res) {
   if (!allowed.ok) return json(res, allowed.status, { error: allowed.status === 503 ? "import_desativado" : "unauthorized" });
 
   const input = body(req);
+  const slug = String(input.concurso || req.query?.concurso || "caxias-procuradoria-2027").trim();
+  const concRows = await sql`select id, slug from public.concursos where slug = ${slug} limit 1`;
+  if (!concRows.length) return json(res, 400, { error: "concurso_invalido" });
+  const conc = concRows[0];
   const isSim = input.kind === "simulado" || (!Array.isArray(input.modules) && Array.isArray(input.questions));
   if (!isDate(input.date) || !Array.isArray(input.questions)) {
     return json(res, 400, { error: "payload" });
@@ -661,13 +722,13 @@ async function importLesson(req, res) {
     await client.query("begin");
     for (const m of modules) {
       const lesson = await client.query(
-        `insert into public.lessons (date, module_slug, title, discipline, jurisprudence, position, updated_at)
-         values ($1, $2, $3, $4, $5::jsonb, $6, now())
-         on conflict (date, module_slug) do update
+        `insert into public.lessons (concurso_id, date, module_slug, title, discipline, jurisprudence, position, updated_at)
+         values ($1, $2, $3, $4, $5, $6::jsonb, $7, now())
+         on conflict (concurso_id, date, module_slug) do update
            set title = excluded.title, discipline = excluded.discipline, position = excluded.position,
                jurisprudence = excluded.jurisprudence, updated_at = now()
          returning id`,
-        [input.date, m.slug, m.title, m.discipline, JSON.stringify(m.jurisprudence), m.position]
+        [conc.id, input.date, m.slug, m.title, m.discipline, JSON.stringify(m.jurisprudence), m.position]
       );
       const lessonId = lesson.rows[0].id;
       await client.query("update public.lesson_sections set active = false where lesson_id = $1", [lessonId]);
@@ -685,17 +746,17 @@ async function importLesson(req, res) {
       }
     }
 
-    await client.query("update public.lesson_questions set active = false where date = $1", [input.date]);
+    await client.query("update public.lesson_questions set active = false where date = $1 and concurso_id = $2", [input.date, conc.id]);
     for (const q of questions) {
       await client.query(
         `insert into public.lesson_questions
-           (date, number, discipline, stem, alternatives, answer_index, explanation, law, active, updated_at)
-         values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, true, now())
-         on conflict (date, number) do update
+           (concurso_id, date, number, discipline, stem, alternatives, answer_index, explanation, law, active, updated_at)
+         values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, true, now())
+         on conflict (concurso_id, date, number) do update
            set discipline = excluded.discipline, stem = excluded.stem, alternatives = excluded.alternatives,
                answer_index = excluded.answer_index, explanation = excluded.explanation,
                law = excluded.law, active = true, updated_at = now()`,
-        [input.date, q.number, q.discipline, q.stem, JSON.stringify(q.alternatives), q.answer_index, q.explanation, q.law]
+        [conc.id, input.date, q.number, q.discipline, q.stem, JSON.stringify(q.alternatives), q.answer_index, q.explanation, q.law]
       );
     }
     await client.query("commit");
