@@ -1,0 +1,15 @@
+name: backup-check
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore test
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "https://prumo-estudos.vercel.app/api/cron/backup?restore=1")
+          cat /tmp/out.json
+          test "$code" = "200"
+          grep -q '"ok":true' /tmp/out.json
