@@ -702,20 +702,25 @@
   };
 
   VIEWS.erros = function () {
-    view.innerHTML =
-      '<div class="card" style="padding:16px;margin-bottom:16px">' +
+    const formHTML =
       '<form id="errForm"><div class="field"><label for="e-disc">Disciplina</label><select id="e-disc">' +
       DISC_LIST.map((x) => '<option>' + esc(x) + "</option>").join("") + "</select></div>" +
       '<div class="field"><label for="e-tema">Tema ou questão</label><input id="e-tema" type="text" placeholder="ex.: reserva de plenário" required></div>' +
       '<div class="field"><label for="e-motivo">Por que errou</label><select id="e-motivo"><option>Lei seca</option><option>Jurisprudência</option><option>Interpretação</option><option>Desatenção</option><option>Não vi o assunto</option></select></div>' +
       '<div class="field"><label for="e-obs">O que aprendi (opcional)</label><textarea id="e-obs" placeholder="A regra em uma frase."></textarea></div>' +
-      '<div class="btn-row"><button class="btn primary" type="submit">Salvar erro</button><button class="btn ghost" type="button" id="expBtn">Exportar</button><button class="btn danger" type="button" id="clrBtn">Limpar tudo</button></div></form></div>' +
-      '<div class="section-head"><h2>Registrados</h2><span class="muted">' + S.errors.length + "</span></div>" +
-      (S.errors.length
-        ? S.errors.slice().sort((a, b) => b.data.localeCompare(a.data)).map((e) =>
-            '<div class="err-item"><div class="top"><strong>' + esc(e.disc) + " · " + esc(e.tema) + '</strong><button class="btn ghost" data-del="' + e.id + '" aria-label="Apagar erro">✕</button></div>' +
-            "<p>" + esc(e.motivo) + (e.obs ? " — " + esc(e.obs) : "") + '</p><p class="mini">' + br(e.data) + "</p></div>").join("")
-        : '<p class="muted">Nada ainda. Cada erro salvo aqui alimenta a revisão de 15 dias.</p>');
+      '<div class="btn-row"><button class="btn primary" type="submit">Salvar erro</button><button class="btn ghost" type="button" id="expBtn">Exportar</button><button class="btn danger" type="button" id="clrBtn">Limpar tudo</button></div></form>';
+
+    const listHTML = S.errors.length
+      ? S.errors.slice().sort((a, b) => b.data.localeCompare(a.data)).map((e) =>
+          '<div class="err-item"><div class="top"><strong>' + esc(e.disc) + " · " + esc(e.tema) + '</strong><button class="btn ghost" data-del="' + e.id + '" aria-label="Apagar erro">✕</button></div>' +
+          "<p>" + esc(e.motivo) + (e.obs ? " — " + esc(e.obs) : "") + '</p><p class="mini">' + br(e.data) + "</p></div>").join("")
+      : '<p class="muted">Nada ainda. Cada erro salvo aqui alimenta a revisão de 15 dias.</p>';
+
+    const hasErrors = S.errors.length > 0;
+    const headHTML = '<div class="section-head"><h2>Registrados</h2><span class="muted">' + S.errors.length + "</span></div>";
+    view.innerHTML = hasErrors
+      ? headHTML + listHTML + '<details class="err-form"><summary>Adicionar erro</summary><div class="card" style="padding:16px;margin-top:10px">' + formHTML + "</div></details>"
+      : '<div class="card" style="padding:16px">' + formHTML + "</div>" + headHTML + listHTML;
 
     $("#errForm").addEventListener("submit", (ev) => {
       ev.preventDefault();

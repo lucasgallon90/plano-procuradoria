@@ -226,6 +226,11 @@ textarea{min-height:88px;resize:vertical}
 .disc-row .num{text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink-2)}
 
 /* errors */
+.err-form{margin-top:12px}
+.err-form summary{display:flex;align-items:center;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);font-size:14px;font-weight:650;cursor:pointer;list-style:none}
+.err-form summary::-webkit-details-marker{display:none}
+.err-form summary::before{content:"+";font-weight:800;margin-right:8px;color:var(--brand)}
+.err-form[open] summary::before{content:"–"}
 .err-item{padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);margin-bottom:8px;display:grid;gap:6px}
 .err-item .top{display:flex;justify-content:space-between;gap:10px;align-items:start}
 .err-item .top strong{font-size:14.5px}
