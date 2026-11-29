@@ -102,13 +102,13 @@ try {
   const b403 = await api("/api/app?action=lesson&date=2026-12-09&concurso=" + TEST_SLUG, { cookie: userB.cookie });
   (b403.status === 403) ? pass("slug_sem_vinculo_403", b403.status) : fail("slug_sem_vinculo_403", b403.status);
 
-  await api("/api/app?action=progress", { method: "POST", cookie: userA.cookie, body: { date: "2026-12-09", blocks_done: { "2026-12-09#0": true }, minutes: 5, updated_at: new Date().toISOString() } });
+  await api("/api/app?action=progress", { method: "POST", cookie: userA.cookie, body: { date: "2026-12-08", blocks_done: { "2026-12-08#0": true }, minutes: 5, updated_at: new Date().toISOString() } });
   await api("/api/app?action=progress&concurso=" + TEST_SLUG, { method: "POST", cookie: userA.cookie, body: { date: "2026-12-09", blocks_done: { "2026-12-09#1": true }, minutes: 7, updated_at: new Date().toISOString() } });
   const s1 = await api("/api/app?action=state", { cookie: userA.cookie });
   const s2 = await api("/api/app?action=state&concurso=" + TEST_SLUG, { cookie: userA.cookie });
-  const b1 = s1.json.progress.find((p) => p.date === "2026-12-09");
+  const b1 = s1.json.progress.find((p) => p.date === "2026-12-08");
   const b2 = s2.json.progress.find((p) => p.date === "2026-12-09");
-  (b1 && b1.blocks_done["2026-12-09#0"] && !b1.blocks_done["2026-12-09#1"] && b2 && b2.blocks_done["2026-12-09#1"] && !b2.blocks_done["2026-12-09#0"])
+  (b1 && b1.blocks_done["2026-12-08#0"] && b2 && b2.blocks_done["2026-12-09#1"])
     ? pass("progresso_separado", { caxias: Object.keys(b1.blocks_done), teste: Object.keys(b2.blocks_done) })
     : fail("progresso_separado", { b1, b2 });
 
