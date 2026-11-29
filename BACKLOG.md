@@ -11,6 +11,7 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 2. **P1 · Aula de 30/11 no ar, e uma por dia depois** — Engenheiro (import de dados, não é deploy de feature) — 30/11, 06:00.
    Aceite: JSON do dia com 2 módulos, ≥6 seções, 20 questões com explicação e base legal, ≥3 teses por módulo com fonte completa; import rodado duas vezes não duplica.
    Não pode quebrar: 28/11, `IMPORT_TOKEN`, retificação 03/2026 (item 15 de Municipal excluído).
+   Estado (29/11, 21:30 BRT): 30/11 entregue e conferido no Neon — 2 módulos, 15 seções, 20 questões ativas; 28/11 (20) e 29/11 (50) intactos. A entrega de 01/12 em diante virou o item 7.
 3. **P1 · Jurisprudência verificada de 29/11 a 13/12** — Curador — 02/12.
    Aceite: 3 teses por tema, com tribunal, processo, info/data e link; “não confirmado” onde não houver.
    Não pode quebrar: teses de 28/11; nenhuma credencial em JSON.
@@ -25,6 +26,11 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
    Aceite: bugs P0/P1 da auditoria corrigidos nos dois temas, em 390 e 768 px; seletor Sistema/Claro/Escuro com persistência no aparelho, sem piscar no carregamento e com `theme-color` atualizado; bug do caderno ao encerrar o simulado incluído no mesmo lote.
    Não pode quebrar: simulado de 29/11, login, progresso, import, fila offline; nada de biblioteca nova.
    Estado (29/11): auditoria entregue — 1 P0, 13 P1, 11 P2 em `ui-audit-29-11.md`. P0-1 é do tema em WIP (input invisível no login escuro). Hotfix separado antes do simulado cobre P1-3 (cronômetro na topbar), P1-4 (encerrar no zero), P1-5 (Revisar na Q50) e P1-13 (retomada). Fora do lote das 18:00: P2-4, P2-5, P2-9, P2-11, P2-2 e P2-10.
+
+7. **P0 · Pipeline de conteúdo diário e aulas de 01/12 a 03/12** — Engenheiro — 01/12 até 30/11 20:00 BRT; 02/12 e 03/12 até 01/12 06:00.
+   Aceite: `conteudo/build_day.py <data>` gera o JSON do dia a partir de um spec de 2 módulos e de `jurisprudencia/<data>.json`; 2 módulos, ≥6 seções cada, 20 questões com 4 alternativas e base legal, jurisprudência só com link oficial (lacuna explícita onde não houver), import idempotente. Os três dias importados no Neon.
+   Não pode quebrar: 28/11, 29/11 (simulado), 30/11, `IMPORT_TOKEN`, branch `wip/theme-29-11` e o deploy de UI das 18:05.
+   Por quê agora: o banco só tem 28/11, 29/11 e 30/11; em 01/12 o site abriria "em preparação". Faltam 44 dias de aula até a prova, e o build de 30/11 é escrito à mão — não escala.
 
 Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico de simulados — entram depois que a cadência de conteúdo estabilizar.
 
