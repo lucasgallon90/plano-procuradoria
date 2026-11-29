@@ -3,3 +3,4 @@ simulado-29/11 | 2026-11-28 20:10 BRT | Simulado de domingo com 50 questões, cr
 local-29/11 | 2026-11-28 20:35 BRT | Simulado: retomada no mesmo aparelho via localStorage, respostas enviadas no encerramento; tese de 28/11 corrigida | este commit
 hotfix-simulado-29/11 | 2026-11-28 21:00 BRT | Simulado: relógio fixo na topbar, encerramento automático ao zerar com alternativas bloqueadas, "Encerrar" na questão 50 com brancos na confirmação, cartão de retomada com respondidas/tempo e alternativa com aria-pressed | este commit
 ui-29/11 | 2026-11-29 09:24 BRT | feature: tema Sistema/Claro/Escuro, P0-1 + 13 P1 + P1-8 (auditoria UI) | 57d8e6b
+f1f2-multiconcurso | 2026-11-29 19:12 BRT | feature F1+F2 multi-concurso (segundo deploy de feature do dia, por pedido do Lucas) | este commit
