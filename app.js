@@ -7,6 +7,12 @@
   const META = D.meta;
   const PROVA = new Date(META.prova + "T00:00:00");
   const KEY = "pp1108.v1";
+  const CAXIAS = "caxias-procuradoria-2027";
+  const ACTIVE_KEY = KEY + ".concurso";
+  const CONC = { list: [], active: null };
+  const concKey = (slug) => (slug === CAXIAS ? KEY : KEY + ".c." + slug);
+  const savedConcurso = () => { try { return localStorage.getItem(ACTIVE_KEY) || ""; } catch (e) { return ""; } };
+  const api = (path) => CONC.active ? path + (path.indexOf("?") >= 0 ? "&" : "?") + "concurso=" + encodeURIComponent(CONC.active) : path;
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -45,8 +51,138 @@
     if (raw) S = Object.assign(blank(), JSON.parse(raw));
   } catch (e) {}
   const save = () => {
-    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+    try { localStorage.setItem(concKey(CONC.active || CAXIAS), JSON.stringify(S)); } catch (e) {}
   };
+
+  function loadStateFor(slug) {
+    try {
+      const raw = localStorage.getItem(concKey(slug));
+      if (raw) return Object.assign(blank(), JSON.parse(raw));
+    } catch (e) {}
+    return blank();
+  }
+
+  function skeletonHTML() {
+    return '<div class="card" style="padding:16px"><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div></div>';
+  }
+
+  function emptyHojeHTML() {
+    const cur = CONC.list.find((c) => c.slug === CONC.active);
+    return '<div class="card hero" style="margin-bottom:16px"><p class="kicker">Concurso</p><h2>' + esc(cur ? cur.name : "Concurso") + "</h2>" +
+      '<p class="goals">Sem aula publicada para este concurso.</p>' +
+      (CONC.list.length > 1 ? '<div class="btn-row"><button class="btn" type="button" data-conc-open="1">Trocar de concurso</button></div>' : "") + "</div>";
+  }
+
+  function renderConcBlock() {
+    let el = $("#concBlock");
+    if (!CONC.list || CONC.list.length < 2 || !CONC.active) {
+      if (el) el.remove();
+      const d = $("#concSheet");
+      if (d) d.remove();
+      return;
+    }
+    if (!el) {
+      const brand = document.querySelector(".brand");
+      if (!brand) return;
+      brand.insertAdjacentHTML("afterend", '<div class="conc-block" id="concBlock"><span class="conc-label">Concurso</span>' +
+        '<button class="conc-btn" type="button" data-conc-open="1"><span class="conc-main"><strong id="concName"></strong><span id="concDate"></span></span>' +
+        '<span class="conc-go">Trocar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button></div>');
+      el = $("#concBlock");
+    }
+    if (!document.getElementById("concSheet")) {
+      document.querySelector(".app").insertAdjacentHTML("afterend", '<dialog class="sheet conc-sheet" id="concSheet" aria-labelledby="concSheetTitle">' +
+        '<div class="sheet-head"><button class="icon-btn" type="button" data-conc-close="1" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '<div><h2 id="concSheetTitle">Trocar de concurso</h2><p class="lesson-sub">Seu progresso fica salvo em cada concurso.</p><p class="mini" id="concCount"></p></div></div>' +
+        '<div class="sheet-body"><div id="concList"></div><div class="btn-row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" type="button" data-conc-close="1">Fechar</button></div></div></dialog>');
+    }
+    const cur = CONC.list.find((c) => c.slug === CONC.active);
+    $("#concName").textContent = cur ? cur.name : "Concurso";
+    $("#concDate").textContent = cur && cur.exam_date ? "Prova " + br(cur.exam_date) : "";
+    el.querySelector("[data-conc-open]").setAttribute("aria-label", "Concurso ativo: " + (cur ? cur.name : "") + ". Trocar de concurso.");
+  }
+
+  function concRowsHTML() {
+    return CONC.list.map((c) => {
+      const cur = c.slug === CONC.active;
+      return '<button type="button" class="conc-row' + (cur ? " is-current" : "") + '" data-conc-pick="' + esc(c.slug) + '" data-conc-row="' + esc(c.slug) + '" aria-current="' + (cur ? "true" : "false") + '">' +
+        '<span class="conc-main"><strong>' + esc(c.name) + "</strong>" +
+        "<span>" + esc([c.orgao, c.banca].filter(Boolean).join(" · ")) + "</span>" +
+        "<span>" + (c.status && c.status !== "active" ? "Encerrado" : c.exam_date ? "Prova " + br(c.exam_date) : "") + "</span>" +
+        '<span class="conc-flags"></span></span>' + (cur ? '<span class="conc-check">✓</span>' : "") + "</button>";
+    }).join("");
+  }
+
+  function openConcSheet() {
+    const dlg = $("#concSheet");
+    if (!dlg) return;
+    $("#concCount").textContent = CONC.list.length + " concursos";
+    $("#concList").innerHTML = concRowsHTML();
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+    CONC.list.forEach(async (c) => {
+      if (c.slug === CONC.active) return;
+      try {
+        const r = await fetch("/api/app?action=lesson&date=" + encodeURIComponent(todayISO()) + "&concurso=" + encodeURIComponent(c.slug), { headers: { accept: "application/json" } });
+        const d = r.ok ? await r.json() : null;
+        if (d && !d.prepared) {
+          const f = document.querySelector('[data-conc-row="' + c.slug + '"] .conc-flags');
+          if (f) f.innerHTML = '<span class="conc-badge">Sem aula hoje</span>';
+        }
+      } catch (e) {}
+    });
+  }
+
+  function closeConcSheet() {
+    const d = $("#concSheet");
+    if (d && d.open) d.close();
+    const o = document.querySelector("[data-conc-open]");
+    if (o) o.focus();
+  }
+
+  function hasOpenSim() {
+    return !!(S.timer && String(S.timer.k).indexOf("sim:") === 0 && S.simPicks && Object.keys(S.simPicks).length > 0);
+  }
+
+  let pendingSwitch = null;
+
+  function requestSwitch(slug) {
+    if (!slug || slug === CONC.active) { closeConcSheet(); return; }
+    if (hasOpenSim()) {
+      closeConcSheet();
+      pendingSwitch = slug;
+      const d = $("#simSwitch");
+      if (d && d.showModal) d.showModal();
+      return;
+    }
+    doSwitch(slug);
+  }
+
+  async function doSwitch(slug) {
+    const prev = CONC.active;
+    closeConcSheet();
+    if (sheet.open) closeSheet();
+    closeMenu();
+    save();
+    view.innerHTML = skeletonHTML();
+    try {
+      const r = await fetch("/api/app?action=state&concurso=" + encodeURIComponent(slug), { headers: { accept: "application/json" } });
+      if (!r.ok) throw new Error("switch");
+      const data = await r.json();
+      CONC.active = slug;
+      try { localStorage.setItem(ACTIVE_KEY, slug); } catch (e) {}
+      S = loadStateFor(slug);
+      applyRemote(data);
+      save();
+      renderChrome();
+      renderConcBlock();
+      viewName = "hoje";
+      go("hoje");
+      setSyncState("Concurso trocado");
+    } catch (err) {
+      CONC.active = prev;
+      try { localStorage.setItem(ACTIVE_KEY, prev); } catch (e) {}
+      view.innerHTML = '<div class="card" style="padding:20px"><h2>Não consegui trocar de concurso</h2><p class="b-text">Você continua no concurso atual. Tente de novo em instantes.</p><div class="btn-row"><button class="btn" data-nav="hoje">Voltar</button></div></div>';
+    }
+  }
 
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : "e-" + Date.now() + "-" + Math.random().toString(16).slice(2));
   S.ts = S.ts || { progress: {}, errors: {}, sims: {} };
@@ -303,7 +439,7 @@
   function loadLessonCard(date) {
     if (!date) return;
     if (LESSON_CACHE[date]) { renderLessonCard(date, LESSON_CACHE[date]); return; }
-    fetch("/api/app?action=lesson&date=" + encodeURIComponent(date), { headers: { accept: "application/json" } })
+    fetch(api("/api/app?action=lesson&date=" + encodeURIComponent(date)), { headers: { accept: "application/json" } })
       .then((r) => {
         if (r.status === 401) { location.replace("/login"); return null; }
         return r.ok ? r.json() : null;
@@ -335,7 +471,7 @@
     let data = LESSON_CACHE[date];
     if (!data) {
       try {
-        const r = await fetch("/api/app?action=lesson&date=" + encodeURIComponent(date), { headers: { accept: "application/json" } });
+        const r = await fetch(api("/api/app?action=lesson&date=" + encodeURIComponent(date)), { headers: { accept: "application/json" } });
         if (r.status === 401) { location.replace("/login"); return; }
         if (!r.ok) throw new Error("fetch");
         data = await r.json();
@@ -500,7 +636,7 @@
     const q = currentQuestion();
     if (!q || LESSON_UI.result) return;
     try {
-      const r = await fetch("/api/app?action=answer", {
+      const r = await fetch(api("/api/app?action=answer"), {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ question_id: q.id, choice: LESSON_UI.chosen, seconds: Math.round((Date.now() - LESSON_STARTED) / 1000) }),
@@ -565,7 +701,7 @@
     const read = obj(LESSON.progress && LESSON.progress.sections_read);
     const next = !read[id];
     try {
-      const r = await fetch("/api/app?action=lesson-progress", {
+      const r = await fetch(api("/api/app?action=lesson-progress"), {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ date: LESSON_DATE, section_id: id, read: next }),
@@ -608,6 +744,7 @@
 
 
   VIEWS.hoje = function () {
+    if (CONC.active && CONC.active !== CAXIAS) { view.innerHTML = emptyHojeHTML(); return; }
     const d = activeDay();
     const p = pct(d);
     const isToday = d.data === todayISO();
@@ -813,6 +950,7 @@ const BACKLOG = [
     { s: "next", w: "Pr\u00f3ximo", t: "Publicar as aulas dos próximos dias", d: "28/11 já está no ar; os demais dias mostram “em preparação” até o JSON chegar." },
     { s: "done", w: "Hoje", t: "Simulado de domingo com 50 questões", d: "50 questões conferidas, uma por vez, 2h30, correção com base legal, placar por disciplina, erros no caderno e retomada após recarregar." },
     { s: "done", w: "Hoje", t: "Relógio fixo e fim automático do simulado", d: "O tempo fica na barra do topo enquanto você rola; ao zerar, a prova encerra sozinha, bloqueia as alternativas e abre o resultado." },
+    { s: "done", w: "Hoje", t: "Multi-concurso", d: "Seletor só para quem tem 2 ou mais vínculos; cada concurso guarda o próprio progresso, erros e simulados." },
     { s: "done", w: "Hoje", t: "Retomar simulado com o tempo certo", d: "O cartão mostra quantas questões já foram respondidas e quanto resta, e o botão vira “Retomar simulado”." },
     { s: "done", w: "Hoje", t: "Tema claro, escuro e do sistema", d: "Seletor no menu, preferência guardada no aparelho, sem piscada ao carregar e barra do navegador combinando." },
     { s: "done", w: "Hoje", t: "Caderno atualiza ao encerrar o simulado", d: "Os erros do simulado aparecem no Caderno e no selo assim que a correção termina, sem recarregar." },
@@ -1066,7 +1204,7 @@ const BACKLOG = [
     let data = SIM_CACHE[date];
     if (!data) {
       try {
-        const r = await fetch("/api/app?action=simulado&date=" + encodeURIComponent(date), { headers: { accept: "application/json" } });
+        const r = await fetch(api("/api/app?action=simulado&date=" + encodeURIComponent(date)), { headers: { accept: "application/json" } });
         if (r.status === 401) { location.replace("/login"); return; }
         if (!r.ok) throw new Error("fetch");
         data = await r.json();
@@ -1181,7 +1319,7 @@ const BACKLOG = [
     const start = S.timer && S.timer.k === "sim:" + SIM_DATE && S.timer.start ? S.timer.start : Date.now();
     const seconds = Math.max(0, Math.min(9000, Math.round((Date.now() - start) / 1000)));
     try {
-      const r = await fetch("/api/app?action=sim-finish", {
+      const r = await fetch(api("/api/app?action=sim-finish"), {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -1345,7 +1483,7 @@ const BACKLOG = [
     const ts = Date.now();
     S.ts.progress[date] = ts;
     save();
-    enqueue({ key: "progress:" + date, url: "/api/app?action=progress", method: "POST", body: progressBody(date, ts) }, defer);
+    enqueue({ key: "progress:" + (CONC.active || CAXIAS) + ":" + date, url: api("/api/app?action=progress"), method: "POST", body: progressBody(date, ts) }, defer);
   }
 
   function queueError(e, defer=false) {
@@ -1354,7 +1492,7 @@ const BACKLOG = [
     S.ts.errors[e.id] = e.ts;
     save();
     enqueue({
-      key: "error:" + e.id, url: "/api/app?action=errors", method: "POST",
+      key: "error:" + (CONC.active || CAXIAS) + ":" + e.id, url: api("/api/app?action=errors"), method: "POST",
       body: {
         client_id: e.id, date: e.data, discipline: e.disc, question: e.tema,
         reason: e.motivo || "", note: e.obs || "",
@@ -1365,7 +1503,7 @@ const BACKLOG = [
 
   function queueErrorDelete(id, defer=false) {
     if (!id) return;
-    enqueue({ key: "error-del:" + id, url: "/api/app?action=errors&client_id=" + encodeURIComponent(id), method: "DELETE" }, defer);
+    enqueue({ key: "error-del:" + (CONC.active || CAXIAS) + ":" + id, url: api("/api/app?action=errors&client_id=" + encodeURIComponent(id)), method: "DELETE" }, defer);
   }
 
   function queueSim(date, defer=false) {
@@ -1374,7 +1512,7 @@ const BACKLOG = [
     S.ts.sims[date] = ts;
     save();
     enqueue({
-      key: "sim:" + date, url: "/api/app?action=sims", method: "POST",
+      key: "sim:" + (CONC.active || CAXIAS) + ":" + date, url: api("/api/app?action=sims"), method: "POST",
       body: { date: date, hits: S.sim[date], total: 50, seconds: 0, updated_at: new Date(ts).toISOString() },
     }, defer);
   }
@@ -1457,15 +1595,28 @@ const BACKLOG = [
 
   async function hydrate() {
     let response;
+    const want = CONC.active || savedConcurso();
     try {
-      response = await fetch("/api/app?action=state", { headers: { accept: "application/json" } });
+      response = await fetch("/api/app?action=state" + (want ? "&concurso=" + encodeURIComponent(want) : ""), { headers: { accept: "application/json" } });
     } catch (err) {
       setSyncState("Sem conexão — salvo no aparelho");
       return null;
     }
     if (response.status === 401) { location.replace("/login"); return null; }
+    if (response.status === 403 && want) {
+      try { localStorage.removeItem(ACTIVE_KEY); } catch (e) {}
+      CONC.active = null;
+      return hydrate();
+    }
     if (!response.ok) { setSyncState("Servidor indisponível — usando o aparelho"); return null; }
     const data = await response.json();
+    if (data.concurso && data.concurso.slug) {
+      CONC.active = data.concurso.slug;
+      CONC.list = Array.isArray(data.concursos) ? data.concursos : [];
+      try { localStorage.setItem(ACTIVE_KEY, CONC.active); } catch (e) {}
+      if (CONC.active !== CAXIAS) S = loadStateFor(CONC.active);
+      renderConcBlock();
+    }
     applyRemote(data);
     save();
     go(currentView());
@@ -1525,7 +1676,7 @@ const BACKLOG = [
 
   /* ---------------- events ---------------- */
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close],[data-lesson],[data-read-section],[data-lesson-jump],[data-q-choice],[data-answer],[data-next-q],[data-retry-wrong],[data-sim-choice],[data-sim-prev],[data-sim-next],[data-sim-jump],[data-sim-finish]");
+    const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close],[data-lesson],[data-read-section],[data-lesson-jump],[data-q-choice],[data-answer],[data-next-q],[data-retry-wrong],[data-sim-choice],[data-sim-prev],[data-sim-next],[data-sim-jump],[data-sim-finish],[data-conc-open],[data-conc-close],[data-conc-pick]");
     if (!t) return;
 
     if (t.dataset.lesson) return openLesson(t.dataset.lesson);
@@ -1540,6 +1691,9 @@ const BACKLOG = [
     if (t.dataset.simNext) return goSimQuestion(SIM_UI.index + 1);
     if (t.dataset.simJump !== undefined) return goSimQuestion(parseInt(t.dataset.simJump, 10));
     if (t.dataset.simFinish) return finishSimulado();
+    if (t.dataset.concOpen) return openConcSheet();
+    if (t.dataset.concClose) return closeConcSheet();
+    if (t.dataset.concPick) return requestSwitch(t.dataset.concPick);
     if (t.dataset.open) return openDay(t.dataset.open);
     if (t.dataset.nav) return go(t.dataset.nav);
     if (t.dataset.disc) {
@@ -1594,6 +1748,11 @@ const BACKLOG = [
   $$(".nav-item").forEach((b) =>
     b.addEventListener("click", () => { viewName = b.dataset.view; go(viewName); })
   );
+
+  const simStayBtn = $("#simStay");
+  if (simStayBtn) simStayBtn.addEventListener("click", () => { $("#simSwitch").close(); pendingSwitch = null; });
+  const simLeaveBtn = $("#simLeave");
+  if (simLeaveBtn) simLeaveBtn.addEventListener("click", () => { $("#simSwitch").close(); const s2 = pendingSwitch; pendingSwitch = null; if (s2) doSwitch(s2); });
 
   $("#sheetClose").addEventListener("click", closeSheet);
   sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
