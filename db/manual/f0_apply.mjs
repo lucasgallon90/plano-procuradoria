@@ -39,7 +39,7 @@ const counts = async () => {
 
 const migDir = resolve(cwd, "db/migrations");
 const pending = (await import("node:fs")).readdirSync(migDir).filter((f) => f.endsWith(".sql")).sort();
-const forbidden = pending.filter((f) => f > "0011_concursos.sql");
+const forbidden = pending.filter((f) => { const m = f.match(/^(\d+)_/); return m && parseInt(m[1], 10) > 11; });
 if (forbidden.length) {
   console.error("ABORTADO: migracoes posteriores a 0011 presentes (aplicariam antes do deploy da F1):", forbidden.join(", "));
   process.exit(6);
