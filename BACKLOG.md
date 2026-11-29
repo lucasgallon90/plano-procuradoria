@@ -38,7 +38,28 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
    Aceite: 50 questões novas, distribuição do `edital-fatos.md`, 4 alternativas, base legal e explicação, gabarito equilibrado, import idempotente por `kind=simulado` e (date, number); nenhuma questão reaproveitada de 29/11. O Curador confere base legal e gabarito antes de liberar.
    Não pode quebrar: simulado de 29/11, aulas de 28/11 a 08/12, progresso da Mariana.
 
-Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico de simulados — entram depois que a cadência de conteúdo estabilizar.
+Fora da fila até a prova: PWA offline, flashcards e histórico de simulados — entram depois que a cadência de conteúdo estabilizar.
+
+## Multi-concurso — 29/11 a 12/12
+
+Pedido do Lucas em 29/11: a plataforma precisa hospedar vários concursos; a conta da Mariana fica presa ao de procuradoria de Caxias do Sul, com a rotina de hoje e nenhum toque novo. Plano completo em `multi-concurso.md`.
+
+1. **F0 · Esqueleto no banco, invisível** — Engenheiro — 29/11, 22:00 BRT.
+   Aceite: migração `0011` com `concursos`, `user_concursos` e `concurso_id` (default transitório para `caxias-procuradoria-2027`) em aulas, questões, progresso, sessões, tentativas e erros; chaves únicas com o concurso; `pg_dump` antes e depois; rollback testado em banco descartável.
+   Não pode quebrar: app atual sem uma linha alterada, import de aula, simulado, progresso da Mariana, fila offline.
+   Por que o default: o código de hoje não escreve `concurso_id`; sem default todo INSERT quebraria à noite.
+
+2. **F1 · API e import por concurso** — Engenheiro — 30/11 (deploy do dia).
+   Aceite: rotas resolvem o concurso ativo e aceitam `concurso=<slug>` validado pelo vínculo; import grava no concurso do slug; `build_day.py --concurso`; default transitório removido.
+   Não pode quebrar: todas as rotas atuais com a mesma resposta de hoje; import idempotente; aulas de 28/11 a 08/12.
+
+3. **F2 · Interface de escolha** — UX (spec até 01/12 12:00) e Engenheiro (deploy 02/12).
+   Aceite: seletor só para quem tem 2+ vínculos; cadastro novo escolhe o concurso; troca não perde progresso; 390 e 768, dois temas.
+   Não pode quebrar: conta da Mariana sem seletor em nenhum ponto; login, caderno, simulado.
+
+4. **F3 · Segundo concurso piloto** — depende do Lucas indicar edital (órgão, banca, data, disciplinas) — a partir de 05/12.
+
+Congelamento estrutural: 15/12/2026 a 24/01/2027. Depois disso, só conteúdo, correção e estabilidade.
 
 ## Bugs e dívidas registrados
 
