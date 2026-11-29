@@ -4,6 +4,13 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 
 ## Fila priorizada — 28/11 a 06/12
 
+0. **P0 · Backup e restore cobrindo o esquema atual** — Engenheiro — antes do cron de 30/11, 06:30 UTC (03:30 BRT).
+   Achado da auditoria do QA (29/11, 20:00 BRT): o backup lógico agendado não cobre o esquema pós-F0/F1/canal — `users` sai sem `concurso_id`/`role`, as tabelas de estudo saem sem `concurso_id` e faltam `concursos`, `user_concursos`, `agent_messages` e `agent_requests`. O teste de restore passa porque usa o DDL antigo, então o verde não prova nada.
+   Impacto: um restore real perderia multi-concurso, o papel admin e o canal; com `--replace`, o app pode quebrar por colunas `NOT NULL` ausentes. O último backup agendado é de 29/11 06:30 UTC, anterior ao F0.
+   Aceite: dump gerado após a correção contém todas as tabelas e colunas do esquema atual (conferir por `pg_restore -l` e por contagem nas tabelas novas); teste de restore restaura um dump do dia num banco descartável a partir do próprio dump, sem DDL fixo, e passa smoke de contagens 14/101/190/1/1, 1 admin e o canal; restore com `--replace` testado; manifesto com SHA-256.
+   Não pode quebrar: banco de produção (teste só em banco descartável), dados da Mariana, import das 08:00.
+   Estado (29/11, 20:15 BRT): há dumps manuais completos de 29/11 — `db-backups/agent-chat-antes-20261129-1934.dump` (pós-F1, pré-0013) e `f0-after-20261129-213921.dump`; a `0013` está em migração, então esse par recupera o estado de hoje. O que falta é o backup agendado voltar a valer.
+
 1. **P0 · Simulado de domingo com 50 questões** — Engenheiro — 29/11, 07:30 (BRT).
    Aceite: no dia 29/11 o simulado abre 50 questões na distribuição de `edital-fatos.md` (9 Português; 5 em cada uma das 6 específicas; 3 Trabalho; 2 em cada uma das 4 restantes; mínimo 5/9 em Português), uma por vez, 2h30 cronometradas, correção com base legal, placar por disciplina e total, resultado em `study_sessions` (`kind=simulado`, total 50); recarregar não perde resposta; 390 px.
    Não pode quebrar: login e sessão, progresso de 28/11, fila offline, export, import de aulas, placar manual antigo.
