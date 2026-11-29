@@ -2,15 +2,16 @@
 // Restaura um backup lógico do Prumo (backups/AAAA-MM-DD-<kind>.json.gz).
 //
 // Uso:
-//   node --env-file=.env.production db/restore.mjs backups/2026-11-28-daily.json.gz \
-//     [--schema=restore_20261128] [--sha256=<hash>] [--replace --yes]
+//   node --env-file=.env.production db/restore.mjs backups/2026-11-30-daily.json.gz \
+//     [--schema=restore_20261130] [--sha256=<hash>] [--replace --yes]
 //
-// Sem --replace, cria um schema novo e restaura ali (seguro para conferir).
-// Com --replace --yes, substitui os dados do schema public.
+// Sem --replace, cria um schema novo, restaura e compara colunas/contagens com o public.
+// Com --replace --yes, substitui os dados do schema public (só backups v2).
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import pg from "pg";
+import { BACKUP_DDL, BACKUP_FORMAT, BACKUP_TABLES, COLUMN_QUERY, SEQUENCE_FIX, columnSignature } from "../lib/backup-schema.js";
 
 const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith("--"));
@@ -46,6 +47,11 @@ if (!payload.tables) {
   console.error("Formato desconhecido: falta tables.");
   process.exit(1);
 }
+if (payload.format !== BACKUP_FORMAT) {
+  console.error(`Backup ${payload.format || "sem formato"} é anterior ao esquema atual (${BACKUP_FORMAT}); ` +
+    "não restaure no public. Use um backup gerado a partir de 30/11.");
+  process.exit(1);
+}
 
 const url = process.env.RESTORE_DATABASE_URL || process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!url) {
@@ -53,92 +59,46 @@ if (!url) {
   process.exit(1);
 }
 
-const DDL = `
-create table if not exists users (
-  id uuid primary key, email text not null, password_hash text not null,
-  created_at timestamptz not null, updated_at timestamptz not null
-);
-create table if not exists lessons (
-  id uuid primary key, date date not null, module_slug text not null, title text not null,
-  discipline text not null, jurisprudence jsonb not null, position int not null,
-  created_at timestamptz not null, updated_at timestamptz not null
-);
-create table if not exists lesson_sections (
-  id uuid primary key, lesson_id uuid not null references lessons(id), position int not null,
-  heading text not null, body text not null, example text, law text, trap text, active boolean not null,
-  created_at timestamptz not null, updated_at timestamptz not null
-);
-create table if not exists lesson_questions (
-  id uuid primary key, date date not null, number int not null, discipline text not null,
-  stem text not null, alternatives jsonb not null, answer_index int not null, explanation text not null,
-  law text, active boolean not null, created_at timestamptz not null, updated_at timestamptz not null
-);
-create table if not exists question_attempts (
-  id uuid primary key, user_id uuid not null references users(id), question_id uuid not null references lesson_questions(id),
-  attempts int not null, last_choice int not null, last_correct boolean not null, history jsonb not null,
-  created_at timestamptz not null, updated_at timestamptz not null
-);
-create table if not exists lesson_progress (
-  user_id uuid not null references users(id), date date not null, sections_read jsonb not null,
-  completed_at timestamptz, updated_at timestamptz not null, primary key (user_id, date)
-);
-create table if not exists sessions (
-  id uuid primary key, user_id uuid not null references users(id), token_hash text not null,
-  expires_at timestamptz not null, created_at timestamptz not null
-);
-create table if not exists study_sessions (
-  id uuid primary key, user_id uuid not null references users(id), client_id text not null,
-  date date not null, kind text not null, title text not null, total int not null, hits int not null,
-  seconds int not null, breakdown jsonb, finished_at timestamptz,
-  created_at timestamptz not null, updated_at timestamptz not null
-);
-create table if not exists wrong_answers (
-  id uuid primary key, user_id uuid not null references users(id), client_id text not null,
-  session_id uuid references study_sessions(id), date date not null, discipline text not null,
-  question text not null, chosen int, answer int, explanation text, reason text, note text,
-  created_at timestamptz not null, updated_at timestamptz not null
-);
-create table if not exists day_progress (
-  user_id uuid not null references users(id), date date not null, blocks_done jsonb not null,
-  minutes int not null, notes text not null, checkin boolean not null, updated_at timestamptz not null,
-  primary key (user_id, date)
-);
-`;
-
-const TABLES = [
-  "users", "lessons", "lesson_sections", "lesson_questions", "question_attempts",
-  "lesson_progress", "sessions", "study_sessions", "wrong_answers", "day_progress",
-];
-
 const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
 await client.connect();
 
 const schema = replace ? "public" : (schemaArg || "restore_" + new Date().toISOString().replace(/\D/g, "").slice(0, 14));
 try {
-  if (!replace) {
-    await client.query(`create schema if not exists ${schema}`);
-  }
+  if (!replace) await client.query(`create schema if not exists ${schema}`);
   await client.query(`set search_path to ${schema}`);
-  await client.query(DDL);
+  await client.query(BACKUP_DDL);
 
   if (replace) {
-    await client.query(`truncate public.users, public.lessons, public.lesson_sections, public.lesson_questions,
-      public.question_attempts, public.lesson_progress, public.sessions, public.study_sessions,
-      public.wrong_answers, public.day_progress cascade`);
+    await client.query(`truncate ${BACKUP_TABLES.map((t) => `public.${t}`).join(", ")} cascade`);
   }
 
-  for (const table of TABLES) {
+  for (const table of BACKUP_TABLES) {
     const rows = payload.tables[table] || [];
     if (!rows.length) continue;
     await client.query(
-      `insert into ${table} select * from json_populate_recordset(null::${schema}.${table}, $1::json) on conflict do nothing`,
+      `insert into ${table} select * from json_populate_recordset(null::${schema}.${table}, $1::json)`,
       [JSON.stringify(rows)]
     );
   }
+  await client.query(SEQUENCE_FIX);
 
   const counts = {};
-  for (const table of TABLES) {
+  for (const table of BACKUP_TABLES) {
     counts[table] = (await client.query(`select count(*)::int as n from ${table}`)).rows[0].n;
+    const expectedRows = (payload.tables[table] || []).length;
+    if (counts[table] !== expectedRows) {
+      throw new Error(`contagem divergente em ${table}: ${counts[table]} != ${expectedRows}`);
+    }
+  }
+
+  let columns = null;
+  if (!replace) {
+    const publicCols = (await client.query(COLUMN_QUERY, ["public", BACKUP_TABLES])).rows;
+    const testCols = (await client.query(COLUMN_QUERY, [schema, BACKUP_TABLES])).rows;
+    if (columnSignature(publicCols, "public") !== columnSignature(testCols, schema)) {
+      throw new Error("esquema divergente entre public e o schema restaurado");
+    }
+    columns = publicCols.length;
   }
 
   console.log(JSON.stringify({
@@ -148,6 +108,8 @@ try {
     sha256: hash,
     created_at: payload.created_at,
     kind: payload.kind,
+    tables: BACKUP_TABLES.length,
+    columns,
     counts,
   }, null, 2));
 
