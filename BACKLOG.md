@@ -31,12 +31,13 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
    Aceite: `conteudo/build_day.py <data>` gera o JSON do dia a partir de um spec de 2 módulos e de `jurisprudencia/<data>.json`; 2 módulos, ≥6 seções cada, 20 questões com 4 alternativas e base legal, jurisprudência só com link oficial (lacuna explícita onde não houver), import idempotente. Os três dias importados no Neon.
    Não pode quebrar: 28/11, 29/11 (simulado), 30/11, `IMPORT_TOKEN`, branch `wip/theme-29-11` e o deploy de UI das 18:05.
    Por quê agora: o banco só tem 28/11, 29/11 e 30/11; em 01/12 o site abriria "em preparação". Faltam 44 dias de aula até a prova, e o build de 30/11 é escrito à mão — não escala.
+   Estado (29/11, 21:55 BRT): entregue e conferido no Neon. `conteudo/build_day.py` lê spec do dia + jurisprudência, valida e equilibra 5/5/5/5. 01/12, 02/12 e 03/12 no ar com 2 módulos, 14 seções e 20 questões cada; 03/12 declara a lacuna de contrato individual numa seção, sem tese inventada. 28/11, 29/11 e 30/11 intactos. Fila seguinte: 04/12 a 06/12.
 
 Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico de simulados — entram depois que a cadência de conteúdo estabilizar.
 
 ## Bugs e dívidas registrados
 
-- **Aula de 30/11 desatualizada na jornada (P1, conteúdo no ar).** A aula publicada diz 44h semanais. A EC 141/2026 (publicada em 16/10/2026) deu nova redação ao art. 7º, XIII: 8h/dia e 40h/semana, com transição no art. 6 — **42h a partir de 16/12/2026 e 40h a partir de 16/12/2027**. A versão corrigida pelo Acompanhamento assume 40h e muda a resposta da Q14, o que não vale para a prova de 24/01/2027. Import travado até o Curador fixar o texto. Nenhuma das duas versões deve ir ao ar antes disso.
+- **Aula de 30/11 corrigida no arquivo, import pendente (P1, conteúdo no ar).** A EC 141/2026 (publicada em 16/10/2026) deu nova redação ao art. 7º, XIII (8h/dia e 40h/semana), mas o art. 6 prevê transição: **42h a partir de 16/12/2026 e 40h a partir de 16/12/2027**. A prova é 24/01/2027, então o limite é **42h** — decisão do Curador. Texto aplicado em `conteudo/2026-11-30.json` (seção de jornada e Q14); a produção ainda mostra 44h até o import do Engenheiro, prazo 29/11 06:00. `2026-11-30.corrected.json` (40h) deve ser ignorado.
 - **Reimport de 28/11 pendente (P2).** O Curador trocou os 8 links do Buscador por fonte oficial no arquivo; a produção ainda mostra os antigos. Reimport idempotente, junto com o de 30/11.
 
 - **Caderno e badge não atualizam ao encerrar o simulado (P2, visual).** QA reproduziu: erros entram no Neon, mas a tela mantém a contagem antiga até recarregar. Sem perda de dado. Correção sugerida: mesclar o retorno da API em `S.errors` e re-renderizar. Entra depois do simulado de 29/11, não antes.
