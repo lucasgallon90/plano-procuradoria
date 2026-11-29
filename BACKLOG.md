@@ -53,6 +53,7 @@ Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico 
 - **Conta de teste em produção** (`teste.sim@example.com`). QA limpou os dados (erros, sessões e tentativas zerados), mas a conta segue cadastrada. Remover quando o QA confirmar que não precisa mais dela. Em 29/11 a conta não constava mais.
 - **Auditoria de UI gravou no caderno real** — um erro de Constitucional de 28/11, removido com aprovação do Lucas. Regra para as próximas: auditar sempre em conta de teste, nunca na conta da Mariana.
 - **Retomada do simulado só no mesmo aparelho** — respostas ficam no `localStorage`; não há tabela de respostas no servidor. Aceito por ora; vira item se ela reclamar.
+- **Dados locais são por navegador, não por conta (P2, privacidade; QA reproduziu em 29/11, deploy `57d8e6b`).** Conta de teste recém-criada mostrou no Caderno e no badge 2 erros da conta anterior, com `wrong_answers` = 0 no banco. O import só roda uma vez por origem, mas a fila de sincronização usa a mesma chave `pp1108.v1` e sobe sob a sessão logada: em navegador compartilhado, o que ficou pendente da conta anterior pode ir para a seguinte. Correção: chave com o id do usuário ou limpeza no login/logout. Sem impacto para a Mariana (aparelho próprio); não entra antes da prova.
 
 
 ## Ciclo de UI — 29/11
