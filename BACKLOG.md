@@ -53,9 +53,10 @@ Pedido do Lucas em 29/11: a plataforma precisa hospedar vários concursos; a con
    Aceite: rotas resolvem o concurso ativo e aceitam `concurso=<slug>` validado pelo vínculo; import grava no concurso do slug; `build_day.py --concurso`; default transitório removido.
    Não pode quebrar: todas as rotas atuais com a mesma resposta de hoje; import idempotente; aulas de 28/11 a 08/12.
 
-3. **F2 · Interface de escolha** — UX (spec até 01/12 12:00) e Engenheiro (deploy 02/12).
-   Aceite: seletor só para quem tem 2+ vínculos; cadastro novo escolhe o concurso; troca não perde progresso; 390 e 768, dois temas.
-   Não pode quebrar: conta da Mariana sem seletor em nenhum ponto; login, caderno, simulado.
+3. **F2 · Interface de escolha** — UX (spec entregue 29/11) e Engenheiro (implementa 01/12, deploy 02/12).
+   Spec: `spec-seletor-concurso.md` (22 critérios). **Corte v1:** seletor no menu só com 2+, folha de seleção, troca com progresso separado, estado "sem aula hoje" e bloqueio de simulado aberto. Ficam para depois da prova: convite por link, cadastro público com escolha, modo consulta de concurso encerrado, sincronia entre abas e busca com 6+.
+   Aceite: critérios 1 a 10, 15, 16, 18 a 22 da spec; conta com 1 vínculo sem nenhuma ocorrência de "Trocar de concurso" no DOM; 390 e 768, dois temas.
+   Não pode quebrar: conta da Mariana sem seletor em nenhum ponto; login, caderno, simulado; chaves locais passam a incluir o concurso.
 
 4. **F3 · Segundo concurso piloto** — depende do Lucas indicar edital (órgão, banca, data, disciplinas) — a partir de 05/12.
 
