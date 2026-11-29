@@ -28,7 +28,19 @@ const applied = new Set(
   (await client.query("select version from schema_migrations")).rows.map((r) => r.version)
 );
 
-const files = (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort();
+// Ordena pelo prefixo numérico: sem isso, "0011_..." viria antes de "001_init.sql"
+// em um banco novo (ordem lexicográfica). Em banco já migrado nada muda.
+const order = (name) => {
+  const m = /^(\d+)/.exec(name);
+  return [m ? Number(m[1]) : Number.MAX_SAFE_INTEGER, name];
+};
+const files = (await readdir(dir))
+  .filter((f) => f.endsWith(".sql"))
+  .sort((a, b) => {
+    const [na, fa] = order(a);
+    const [nb, fb] = order(b);
+    return na - nb || fa.localeCompare(fb);
+  });
 let count = 0;
 for (const file of files) {
   if (applied.has(file)) {

@@ -250,6 +250,7 @@
   };
 
   function go(name) {
+    viewName = name;
     $$(".nav-item").forEach((b) => {
       const on = b.dataset.view === name;
       b.classList.toggle("is-active", on);
@@ -261,6 +262,7 @@
     closeMenu();
     view.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+    updateAgentFab();
   }
 
   /* ---------------- components ---------------- */
@@ -1600,6 +1602,7 @@ const BACKLOG = [
       response = await fetch("/api/app?action=state" + (want ? "&concurso=" + encodeURIComponent(want) : ""), { headers: { accept: "application/json" } });
     } catch (err) {
       setSyncState("Sem conexão — salvo no aparelho");
+      setAgentAdmin(false);
       return null;
     }
     if (response.status === 401) { location.replace("/login"); return null; }
@@ -1608,8 +1611,9 @@ const BACKLOG = [
       CONC.active = null;
       return hydrate();
     }
-    if (!response.ok) { setSyncState("Servidor indisponível — usando o aparelho"); return null; }
+    if (!response.ok) { setSyncState("Servidor indisponível — usando o aparelho"); setAgentAdmin(false); return null; }
     const data = await response.json();
+    setAgentAdmin(!!data.admin);
     if (data.concurso && data.concurso.slug) {
       CONC.active = data.concurso.slug;
       CONC.list = Array.isArray(data.concursos) ? data.concursos : [];
@@ -1794,6 +1798,562 @@ const BACKLOG = [
     paintTheme();
   }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+
+  /* ---------------- canal da conta admin ---------------- */
+  const AGENT_POLL_MS = 5000;
+  const AGENT_DRAFT_KEY = KEY + ".agent.draft";
+  const AGENT_ROWS = 4;
+  let AGENT_ADMIN = false;
+  let AGENT_FAB = null;
+  let AGENT_DRAWER = null;
+  const AGENT = {
+    open: false, tab: "chat", messages: [], requests: [], loaded: false, loading: false,
+    error: false, polling: null, ctrl: null, hasMore: false, awaiting: false,
+    statusTimer: null, statusText: "Aguardando resposta", offline: false, seen: new Set(),
+  };
+
+  const agentDraft = () => { try { return localStorage.getItem(AGENT_DRAFT_KEY) || ""; } catch (e) { return ""; } };
+  const saveAgentDraft = (v) => { try { v ? localStorage.setItem(AGENT_DRAFT_KEY, v) : localStorage.removeItem(AGENT_DRAFT_KEY); } catch (e) {} };
+  const agentTime = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const agentShort = (iso) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  function agentDayLabel(iso) {
+    const d = new Date(iso), t = new Date();
+    const z = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((z(t) - z(d)) / 864e5);
+    if (diff === 0) return "Hoje";
+    if (diff === 1) return "Ontem";
+    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  }
+
+  function setAgentAdmin(on) {
+    if (!on) {
+      const was = AGENT_ADMIN;
+      AGENT_ADMIN = false;
+      closeAgentDrawer(true);
+      stopAgentPolling();
+      AGENT.messages = []; AGENT.requests = []; AGENT.loaded = false; AGENT.error = false;
+      if (AGENT_FAB) { AGENT_FAB.remove(); AGENT_FAB = null; }
+      if (was && AGENT_DRAWER) { AGENT_DRAWER.remove(); AGENT_DRAWER = null; }
+      return;
+    }
+    AGENT_ADMIN = true;
+    ensureAgentFab();
+    updateAgentFab();
+  }
+
+  function ensureAgentFab() {
+    if (AGENT_FAB) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "agent-fab";
+    b.id = "agentFab";
+    b.setAttribute("aria-label", "Falar com o Prumo");
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.4 8.6 8.6 0 0 1-3.7-.8L3 21l1.9-5.7A8.4 8.4 0 1 1 21 11.5z"/></svg>';
+    b.addEventListener("click", openAgentDrawer);
+    document.body.appendChild(b);
+    AGENT_FAB = b;
+  }
+
+  function agentFabOverCheckin() {
+    if (viewName !== "hoje") return false;
+    const btns = $$("[data-checkin]").filter((el) => el.offsetParent !== null);
+    if (!btns.length) return false;
+    const size = 56, margin = window.innerWidth >= 768 ? 24 : 16;
+    const fr = { left: window.innerWidth - margin - size, right: window.innerWidth - margin, top: window.innerHeight - margin - size, bottom: window.innerHeight - margin };
+    return btns.some((el) => {
+      const r = el.getBoundingClientRect();
+      return !(r.right <= fr.left || r.left >= fr.right || r.bottom <= fr.top || r.top >= fr.bottom);
+    });
+  }
+
+  function updateAgentFab() {
+    if (!AGENT_FAB) return;
+    let show = AGENT_ADMIN && !AGENT.open && viewName !== "simulado";
+    if (show && document.querySelector("dialog[open]")) show = false;
+    const scrim = $("#scrim");
+    if (show && scrim && !scrim.hidden) show = false;
+    if (show && agentFabOverCheckin()) show = false;
+    const hide = !show;
+    if (AGENT_FAB.hidden !== hide) AGENT_FAB.hidden = hide;
+  }
+
+  function ensureAgentDrawer() {
+    if (AGENT_DRAWER) return;
+    const d = document.createElement("dialog");
+    d.className = "agent-drawer";
+    d.id = "agentDrawer";
+    d.setAttribute("aria-labelledby", "agentTitle");
+    d.innerHTML =
+      '<div class="agent-head"><div><h2 id="agentTitle" tabindex="-1">Fale com o Prumo</h2><p>Resposta em até 10 minutos.</p></div>' +
+      '<button class="icon-btn" type="button" data-agent-close="1" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="agent-tabs" role="tablist" aria-label="Seções do canal">' +
+      '<button class="agent-tab" type="button" role="tab" id="agentTabChat" data-agent-tab="chat" aria-selected="true" aria-controls="agentPanelChat">Conversa</button>' +
+      '<button class="agent-tab" type="button" role="tab" id="agentTabReq" data-agent-tab="requests" aria-selected="false" aria-controls="agentPanelReq" tabindex="-1">Meus pedidos</button></div>' +
+      '<section class="agent-panel" id="agentPanelChat" role="tabpanel" aria-labelledby="agentTabChat">' +
+      '<div class="agent-log" id="agentLog" role="log" aria-live="polite" aria-label="Conversa"></div>' +
+      '<p class="agent-error" id="agentError" role="alert" hidden></p>' +
+      '<form class="agent-compose" id="agentForm">' +
+      '<div class="agent-field"><textarea id="agentInput" rows="1" placeholder="Escreva seu pedido…" aria-label="Escreva seu pedido" aria-describedby="agentCounter agentError"></textarea>' +
+      '<span class="agent-counter" id="agentCounter" hidden></span></div>' +
+      '<button class="agent-send" id="agentSend" type="submit" aria-label="Enviar mensagem" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6-7-2z"/></svg></button>' +
+      '</form></section>' +
+      '<section class="agent-panel" id="agentPanelReq" role="tabpanel" aria-labelledby="agentTabReq" hidden><div class="agent-board" id="agentBoard"></div></section>' +
+      '<div class="agent-detail" id="agentDetail" role="dialog" aria-modal="true" aria-labelledby="agentDetailTitle" hidden>' +
+      '<div class="agent-detail-head"><h3 id="agentDetailTitle" tabindex="-1">Pedido</h3><button class="icon-btn" type="button" data-agent-close-detail="1" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="agent-detail-body" id="agentDetailBody"></div></div>';
+    document.body.appendChild(d);
+    AGENT_DRAWER = d;
+
+    d.addEventListener("click", (e) => {
+      if (e.target === d) { closeAgentDrawer(); return; }
+      const t = e.target.closest("[data-agent-close],[data-agent-example],[data-agent-retry],[data-agent-card],[data-agent-older],[data-agent-new],[data-agent-tab],[data-agent-close-detail],[data-agent-go],[data-agent-reload]");
+      if (!t) return;
+      if (t.dataset.agentClose) return closeAgentDrawer();
+      if (t.dataset.agentReload) { AGENT.loaded = false; AGENT.error = false; return loadAgentThread(true); }
+      if (t.dataset.agentTab) return setAgentTab(t.dataset.agentTab, true);
+      if (t.dataset.agentCloseDetail) return closeAgentDetail();
+      if (t.dataset.agentExample !== undefined) return fillAgentExample(t.dataset.agentExample);
+      if (t.dataset.agentRetry) return retryAgentMessage(t.dataset.agentRetry);
+      if (t.dataset.agentOlder) return loadOlderMessages();
+      if (t.dataset.agentNew) return scrollAgentLog(true);
+      if (t.dataset.agentCard) return openAgentDetail(t.dataset.agentCard);
+      if (t.dataset.agentGo) return goFromAgent(t.dataset.agentGo);
+    });
+    d.addEventListener("cancel", (e) => {
+      const detail = $("#agentDetail");
+      if (detail && !detail.hidden) { e.preventDefault(); closeAgentDetail(); }
+    });
+    d.addEventListener("close", () => {
+      AGENT.open = false;
+      stopAgentPolling();
+      document.documentElement.classList.remove("agent-lock");
+      updateAgentFab();
+      if (AGENT_FAB) AGENT_FAB.focus();
+    });
+    d.querySelectorAll('[role="tab"]').forEach((tab) => {
+      tab.addEventListener("keydown", (e) => {
+        const tabs = Array.from(d.querySelectorAll('[role="tab"]'));
+        const i = tabs.indexOf(tab);
+        let next = -1;
+        if (e.key === "ArrowRight") next = (i + 1) % tabs.length;
+        else if (e.key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = tabs.length - 1;
+        if (next < 0) return;
+        e.preventDefault();
+        setAgentTab(tabs[next].dataset.agentTab, true);
+        tabs[next].focus();
+      });
+    });
+    const form = $("#agentForm");
+    form.addEventListener("submit", (e) => { e.preventDefault(); sendAgentMessage(); });
+    const input = $("#agentInput");
+    input.addEventListener("input", () => { saveAgentDraft(input.value); updateAgentComposer(); autoGrowAgentInput(); });
+    input.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+      if (!window.matchMedia("(pointer: fine)").matches) return;
+      e.preventDefault();
+      sendAgentMessage();
+    });
+    $("#agentLog").addEventListener("scroll", () => updateAgentNewButton(), { passive: true });
+  }
+
+  function setAgentTab(tab, focus) {
+    if (tab !== "chat" && tab !== "requests") return;
+    AGENT.tab = tab;
+    const d = AGENT_DRAWER;
+    if (!d) return;
+    const chat = tab === "chat";
+    const tc = d.querySelector("#agentTabChat"), tr = d.querySelector("#agentTabReq");
+    tc.setAttribute("aria-selected", String(chat));
+    tr.setAttribute("aria-selected", String(!chat));
+    tc.tabIndex = chat ? 0 : -1;
+    tr.tabIndex = chat ? -1 : 0;
+    d.querySelector("#agentPanelChat").hidden = !chat;
+    d.querySelector("#agentPanelReq").hidden = chat;
+    if (!chat) renderAgentBoard();
+    if (focus) (chat ? tc : tr).focus();
+  }
+
+  function openAgentDrawer() {
+    if (!AGENT_ADMIN) return;
+    ensureAgentDrawer();
+    AGENT.open = true;
+    updateAgentFab();
+    AGENT_DRAWER.showModal();
+    document.documentElement.classList.add("agent-lock");
+    const title = $("#agentTitle");
+    if (title) title.focus();
+    const input = $("#agentInput");
+    input.value = agentDraft();
+    updateAgentComposer();
+    autoGrowAgentInput();
+    setAgentTab(AGENT.tab, false);
+    loadAgentThread(true);
+    startAgentPolling();
+  }
+
+  function closeAgentDrawer(fromRole) {
+    if (!AGENT_DRAWER || !AGENT_DRAWER.open) { AGENT.open = false; stopAgentPolling(); return; }
+    stopAgentPolling();
+    if (AGENT.ctrl) { try { AGENT.ctrl.abort(); } catch (e) {} AGENT.ctrl = null; }
+    AGENT_DRAWER.close();
+    AGENT.open = false;
+    document.documentElement.classList.remove("agent-lock");
+    if (!fromRole && AGENT_FAB) AGENT_FAB.focus();
+    updateAgentFab();
+  }
+
+  function startAgentPolling() {
+    stopAgentPolling();
+    AGENT.polling = setInterval(() => {
+      if (AGENT.open && document.visibilityState !== "hidden") loadAgentThread(false);
+    }, AGENT_POLL_MS);
+  }
+  function stopAgentPolling() {
+    if (AGENT.polling) clearInterval(AGENT.polling);
+    AGENT.polling = null;
+    if (AGENT.statusTimer) clearTimeout(AGENT.statusTimer);
+    AGENT.statusTimer = null;
+  }
+
+  async function loadAgentThread(initial) {
+    if (!AGENT.open || AGENT.loading) return;
+    AGENT.loading = true;
+    if (initial) { AGENT.error = false; renderAgentChat(); }
+    const ctrl = new AbortController();
+    AGENT.ctrl = ctrl;
+    try {
+      const r = await fetch("/api/agent/thread", { headers: { accept: "application/json" }, signal: ctrl.signal });
+      if (r.status === 401) { location.replace("/login"); return; }
+      if (r.status === 403) { setAgentAdmin(false); return; }
+      if (!r.ok) throw new Error("thread");
+      const data = await r.json();
+      const server = Array.isArray(data.messages) ? data.messages : [];
+      const locals = AGENT.messages.filter((m) => String(m.id).indexOf("local-") === 0 && m.status === "failed");
+      const byClient = new Set(server.map((m) => m.client_id).filter(Boolean));
+      const keep = locals.filter((m) => !byClient.has(m.client_id));
+      const merged = server.concat(keep).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      const newAgent = merged.filter((m) => m.author === "agent" && !AGENT.seen.has(m.id));
+      AGENT.messages = merged;
+      AGENT.requests = Array.isArray(data.requests) ? data.requests : [];
+      AGENT.hasMore = !!data.has_more;
+      AGENT.loaded = true;
+      AGENT.error = false;
+      merged.forEach((m) => AGENT.seen.add(m.id));
+      if (newAgent.length) { AGENT.awaiting = false; AGENT.statusText = "Aguardando resposta"; }
+      renderAgentChat();
+      if (AGENT.tab === "requests") renderAgentBoard();
+      if (initial) scrollAgentLog(true);
+      else if (newAgent.length) updateAgentNewButton();
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      AGENT.error = true;
+      if (initial) renderAgentChat();
+    } finally {
+      AGENT.loading = false;
+    }
+  }
+
+  async function loadOlderMessages() {
+    const first = AGENT.messages.find((m) => String(m.id).indexOf("local-") !== 0);
+    if (!first || !AGENT.hasMore) return;
+    const log = $("#agentLog");
+    const prevHeight = log ? log.scrollHeight : 0;
+    try {
+      const r = await fetch("/api/agent/thread?before=" + encodeURIComponent(first.created_at), { headers: { accept: "application/json" } });
+      if (!r.ok) return;
+      const data = await r.json();
+      const older = (data.messages || []).filter((m) => !AGENT.seen.has(m.id));
+      older.forEach((m) => AGENT.seen.add(m.id));
+      AGENT.messages = older.concat(AGENT.messages);
+      AGENT.hasMore = !!data.has_more;
+      renderAgentChat();
+      if (log) log.scrollTop = log.scrollHeight - prevHeight;
+    } catch (e) {}
+  }
+
+  function renderAgentChat() {
+    const log = $("#agentLog");
+    if (!log) return;
+    const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    let html = "";
+    if (AGENT.error && !AGENT.loaded) {
+      html = '<div class="agent-empty"><h3>Não consegui carregar a conversa.</h3><button class="btn" type="button" data-agent-reload="1">Tentar de novo</button></div>';
+      log.innerHTML = html;
+      return;
+    }
+    if (AGENT.loading && !AGENT.loaded) {
+      log.innerHTML = '<div class="card" style="padding:16px"><div class="skeleton-card"></div><div class="skeleton-card"></div></div>';
+      return;
+    }
+    if (AGENT.hasMore) html += '<div class="agent-new" style="position:static;justify-content:flex-start;padding-left:0"><button type="button" data-agent-older="1">Carregar mensagens anteriores</button></div>';
+    if (!AGENT.messages.length) {
+      html += '<div class="agent-empty"><h3>Conte o que você quer melhorar.</h3>' +
+        '<p>Escreva com suas palavras. Eu respondo e, se fizer sentido, transformo em um pedido no quadro.</p>' +
+        '<div class="agent-examples">' +
+        '<button type="button" class="agent-example" data-agent-example="0">Quero uma lista de leis para imprimir.</button>' +
+        '<button type="button" class="agent-example" data-agent-example="1">Quero revisar só as questões que errei.</button>' +
+        '<button type="button" class="agent-example" data-agent-example="2">Quero um resumo da aula de hoje.</button></div></div>';
+    } else {
+      let lastDay = "", lastAuthor = null;
+      AGENT.messages.forEach((m) => {
+        const day = agentDayLabel(m.created_at);
+        if (day !== lastDay) { html += '<div class="agent-day">' + esc(day) + "</div>"; lastDay = day; lastAuthor = null; }
+        const own = m.author === "user";
+        html += '<div class="agent-msg ' + (own ? "user" : "agent") + '">';
+        if (!own && lastAuthor !== "agent") html += '<span class="agent-from">Prumo</span>';
+        html += '<div class="agent-bubble">' + esc(m.body) + "</div>";
+        const meta = own
+          ? (m.status === "sending" ? "Enviando…" : m.status === "failed" ? "Não foi enviado" : "Enviado · " + agentTime(m.created_at))
+          : agentTime(m.created_at);
+        html += '<span class="agent-meta">' + esc(meta) + "</span>";
+        if (own && m.status === "failed") {
+          html += '<button class="agent-retry" type="button" data-agent-retry="' + esc(m.client_id) + '">Tentar de novo</button>';
+        }
+        html += "</div>";
+        lastAuthor = m.author;
+      });
+      const last = AGENT.messages[AGENT.messages.length - 1];
+      if (AGENT.awaiting && last && last.author === "user") {
+        html += '<p class="agent-status" role="status">' + esc(AGENT.statusText) + "</p>";
+      }
+    }
+    log.innerHTML = html;
+    if (atBottom) scrollAgentLog(false);
+    updateAgentNewButton();
+  }
+
+  function updateAgentNewButton() {
+    const log = $("#agentLog");
+    if (!log) return;
+    let btn = log.querySelector("[data-agent-new]");
+    const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    if (atBottom) {
+      if (btn) btn.parentElement.remove();
+      return;
+    }
+    if (!btn) {
+      const wrap = document.createElement("div");
+      wrap.className = "agent-new";
+      wrap.innerHTML = '<button type="button" data-agent-new="1">Nova mensagem</button>';
+      log.appendChild(wrap);
+    }
+  }
+
+  function scrollAgentLog() {
+    const log = $("#agentLog");
+    if (log) log.scrollTop = log.scrollHeight;
+  }
+
+  function fillAgentExample(i) {
+    const examples = ["Quero uma lista de leis para imprimir.", "Quero revisar só as questões que errei.", "Quero um resumo da aula de hoje."];
+    const input = $("#agentInput");
+    if (!input || examples[i] === undefined) return;
+    input.value = examples[i];
+    saveAgentDraft(input.value);
+    updateAgentComposer();
+    autoGrowAgentInput();
+    input.focus();
+  }
+
+  function autoGrowAgentInput() {
+    const input = $("#agentInput");
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 120) + "px";
+  }
+
+  function updateAgentComposer() {
+    const input = $("#agentInput");
+    const send = $("#agentSend");
+    const counter = $("#agentCounter");
+    const err = $("#agentError");
+    if (!input || !send) return;
+    const n = input.value.length;
+    const over = n > 500;
+    input.value = input.value.replace(/\r\n/g, "\n");
+    if (counter) { counter.hidden = n < 400; counter.textContent = n + "/500"; counter.style.color = over ? "var(--bad-ink)" : ""; }
+    if (err && !AGENT.offline) {
+      err.textContent = over ? "Limite de 500 caracteres." : "";
+      err.hidden = !over;
+    }
+    send.disabled = !AGENT.loaded || over || input.value.trim().length === 0;
+  }
+
+  let AGENT_SEQ = 0;
+  function agentClientId() {
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+    AGENT_SEQ += 1;
+    return "m" + Date.now().toString(36) + "-" + AGENT_SEQ;
+  }
+
+  async function sendAgentMessage() {
+    const input = $("#agentInput");
+    if (!input) return;
+    const text = input.value.trim();
+    if (!text || text.length > 500 || !AGENT.loaded) {
+      if (text.length > 500) {
+        const err = $("#agentError");
+        if (err) { err.textContent = "Limite de 500 caracteres."; err.hidden = false; }
+      }
+      return;
+    }
+    const cid = agentClientId();
+    const msg = { id: "local-" + cid, client_id: cid, author: "user", body: text, created_at: new Date().toISOString(), status: navigator.onLine ? "sending" : "failed" };
+    AGENT.messages.push(msg);
+    input.value = "";
+    saveAgentDraft("");
+    autoGrowAgentInput();
+    updateAgentComposer();
+    renderAgentChat();
+    scrollAgentLog();
+    AGENT.offline = !navigator.onLine;
+    if (AGENT.offline) {
+      const err = $("#agentError");
+      if (err) { err.textContent = "Sem conexão. Sua mensagem ficou aqui; envie quando a conexão voltar."; err.hidden = false; }
+      return;
+    }
+    deliverAgentMessage(msg);
+  }
+
+  async function deliverAgentMessage(msg) {
+    msg.status = "sending";
+    renderAgentChat();
+    try {
+      const r = await fetch("/api/agent/message", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ body: msg.body, client_id: msg.client_id }),
+      });
+      if (r.status === 401) { location.replace("/login"); return; }
+      if (r.status === 403) { setAgentAdmin(false); return; }
+      if (r.status === 429) {
+        msg.status = "failed";
+        const err = $("#agentError");
+        if (err) { err.textContent = "Você enviou muitas mensagens em pouco tempo. Tente de novo em alguns minutos."; err.hidden = false; }
+        renderAgentChat();
+        return;
+      }
+      if (!r.ok) throw new Error("send");
+      const data = await r.json();
+      if (data.message) Object.assign(msg, data.message);
+      msg.status = "sent";
+      AGENT.awaiting = true;
+      AGENT.statusText = "Aguardando resposta";
+      AGENT.offline = false;
+      const err = $("#agentError");
+      if (err) { err.hidden = true; err.textContent = ""; }
+      renderAgentChat();
+      scrollAgentLog();
+      if (AGENT.statusTimer) clearTimeout(AGENT.statusTimer);
+      AGENT.statusTimer = setTimeout(() => {
+        const last = AGENT.messages[AGENT.messages.length - 1];
+        if (!AGENT.open || !last || last.author !== "user" || !AGENT.awaiting) return;
+        AGENT.statusText = "Ainda estou verificando. Seu pedido está salvo.";
+        renderAgentChat();
+      }, 30000);
+    } catch (e) {
+      msg.status = "failed";
+      renderAgentChat();
+    }
+  }
+
+  function retryAgentMessage(clientId) {
+    const msg = AGENT.messages.find((m) => m.client_id === clientId);
+    if (!msg) return;
+    if (!navigator.onLine) {
+      const err = $("#agentError");
+      if (err) { err.textContent = "Sem conexão. Sua mensagem ficou aqui; envie quando a conexão voltar."; err.hidden = false; }
+      return;
+    }
+    const err = $("#agentError");
+    if (err) { err.hidden = true; err.textContent = ""; }
+    deliverAgentMessage(msg);
+  }
+
+  const AGENT_BADGE = { todo: "Vai ser feito", doing: "Está sendo feito", done: "Já está no ar", deferred: "Adiado", rejected: "Não vai ser feito" };
+  const AGENT_COLS = [{ k: "todo", t: "Vai ser feito" }, { k: "doing", t: "Está sendo feito" }, { k: "done", t: "Pronto" }];
+  const agentDateLine = (r) => {
+    if (r.status === "done") return "No ar desde " + agentShort(r.done_at || r.updated_at);
+    return "Pedido em " + agentShort(r.created_at);
+  };
+  const agentCard = (r) =>
+    '<button type="button" class="agent-card" data-agent-card="' + esc(r.id) + '" aria-label="' + esc(r.title + ". " + (AGENT_BADGE[r.status] || "") + ". O que muda para você: " + (r.what_changes || "")) + '">' +
+    (r.status === "done" ? '<span class="agent-badge done">Já está no ar</span>' : "") +
+    "<strong>" + esc(r.title) + "</strong>" +
+    '<div class="agent-card-date">O que muda para você</div>' +
+    '<span class="agent-card-what">' + esc(r.what_changes || "") + "</span>" +
+    '<div class="agent-card-date">' + esc(agentDateLine(r)) + "</div></button>";
+
+  function renderAgentBoard() {
+    const board = $("#agentBoard");
+    if (!board) return;
+    if (!AGENT.loaded) { board.innerHTML = '<div class="card" style="padding:16px"><div class="skeleton-card"></div></div>'; return; }
+    if (!AGENT.requests.length) {
+      board.innerHTML = '<div class="agent-board-head"><h3>Meus pedidos</h3><p>O que você pediu e em que pé está.</p></div>' +
+        '<div class="agent-board-empty"><h3>Nenhum pedido ainda.</h3><p class="muted">Quando você pedir algo na conversa, ele aparece aqui.</p>' +
+        '<button class="btn" type="button" data-agent-tab="chat">Ir para a conversa</button></div>';
+      return;
+    }
+    let html = '<div class="agent-board-head"><h3>Meus pedidos</h3><p>O que você pediu e em que pé está.</p></div><div class="agent-cols">';
+    AGENT_COLS.forEach((c) => {
+      const items = AGENT.requests.filter((r) => r.status === c.k);
+      html += '<section class="agent-col" data-col="' + c.k + '"><h4><span>' + c.t + "</span><span>" + items.length + "</span></h4>";
+      html += items.length ? items.map(agentCard).join("") : '<p class="agent-col-empty">Nada aqui por enquanto.</p>';
+      html += "</section>";
+    });
+    html += "</div>";
+    const outside = AGENT.requests.filter((r) => r.status === "deferred" || r.status === "rejected");
+    if (outside.length) {
+      html += '<section class="agent-more"><h4>Não vai agora</h4>' +
+        outside.map((r) =>
+          '<button type="button" class="agent-card" data-agent-card="' + esc(r.id) + '" aria-label="' + esc(r.title + ". " + (AGENT_BADGE[r.status] || "")) + '">' +
+          '<span class="agent-badge ' + (r.status === "rejected" ? "rejected" : "deferred") + '">' + AGENT_BADGE[r.status] + "</span>" +
+          "<strong>" + esc(r.title) + "</strong>" +
+          '<span class="agent-card-what">' + esc(r.reason || r.what_changes || "") + "</span></button>"
+        ).join("") + "</section>";
+    }
+    board.innerHTML = html;
+  }
+
+  function openAgentDetail(id) {
+    const r = AGENT.requests.find((x) => x.id === id);
+    const detail = $("#agentDetail");
+    if (!r || !detail) return;
+    const body = $("#agentDetailBody");
+    const title = $("#agentDetailTitle");
+    if (title) title.textContent = r.title;
+    body.innerHTML =
+      '<span class="agent-badge ' + (r.status === "done" ? "done" : r.status === "rejected" ? "rejected" : r.status === "deferred" ? "deferred" : "") + '">' + esc(AGENT_BADGE[r.status] || "") + "</span>" +
+      "<h4>" + esc(r.title) + "</h4>" +
+      '<p class="agent-detail-what"><strong>O que muda para você</strong><br>' + esc(r.what_changes || "") + "</p>" +
+      '<p><strong>' + esc(agentDateLine(r)) + "</strong></p>" +
+      (r.status === "deferred" || r.status === "rejected" ? "<p>" + esc(r.reason || "") + "</p>" : "") +
+      (r.link_target ? '<p><button class="btn" type="button" data-agent-go="' + esc(r.link_target) + '">Ver na tela</button></p>' : "");
+    detail.hidden = false;
+    if (title) title.focus();
+  }
+  function closeAgentDetail() {
+    const detail = $("#agentDetail");
+    if (detail) detail.hidden = true;
+    const card = AGENT_DRAWER && AGENT_DRAWER.querySelector("[data-agent-card]:focus");
+    if (card) card.focus();
+  }
+  function goFromAgent(target) {
+    closeAgentDetail();
+    closeAgentDrawer();
+    if (!target) return;
+    if (target.charAt(0) === "/") { location.href = target; return; }
+    if (NAV[target]) { viewName = target; go(target); }
+  }
+
+  window.addEventListener("scroll", updateAgentFab, { passive: true });
+  window.addEventListener("resize", updateAgentFab);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopAgentPolling(); else if (AGENT.open) startAgentPolling(); });
+  try {
+    new MutationObserver(() => updateAgentFab()).observe(document.body, { attributes: true, attributeFilter: ["open", "hidden", "class"], subtree: true });
+  } catch (e) {}
 
   /* boot */
   const logoutBtn = $("#logoutBtn");

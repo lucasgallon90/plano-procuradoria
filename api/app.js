@@ -69,7 +69,7 @@ async function getState(req, res, user) {
   const conc = await resolveConcurso(req, res, user);
   if (!conc) return;
   try {
-    const [progress, errors, sims, lessons, lessonDays, concursos] = await Promise.all([
+    const [progress, errors, sims, lessons, lessonDays, concursos, me] = await Promise.all([
       sql`
         select to_char(date, 'YYYY-MM-DD') as date, blocks_done, minutes, notes, checkin,
                extract(epoch from updated_at) * 1000 as updated_ms
@@ -105,6 +105,7 @@ async function getState(req, res, user) {
         where uc.user_id = ${user.user_id}
         order by c.exam_date nulls last, c.slug
       `,
+      sql`select role from public.users where id = ${user.user_id} limit 1`,
     ]);
     json(res, 200, {
       progress: progress.map((r) => ({ ...r, updated_ms: Number(r.updated_ms) })),
@@ -114,6 +115,7 @@ async function getState(req, res, user) {
       lessonDays: lessonDays.map((r) => ({ ...r, updated_ms: Number(r.updated_ms) })),
       concurso: { slug: conc.slug, name: conc.name, status: conc.status },
       concursos,
+      admin: me[0]?.role === "admin",
     });
   } catch (err) {
     console.error("state", err.message);
