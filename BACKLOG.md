@@ -15,7 +15,7 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 3. **P1 · Jurisprudência verificada de 29/11 a 13/12** — Curador — 02/12.
    Aceite: 3 teses por tema, com tribunal, processo, info/data e link; “não confirmado” onde não houver.
    Não pode quebrar: teses de 28/11; nenhuma credencial em JSON.
-   Estado (29/11, 21:40 BRT): 12 JSONs de 29/11 a 13/12, **58 teses e 14 lacunas** depois da revisão. Fechadas 6 de 9 lacunas de 01/12 a 05/12; mantidas 3 sem julgado (contrato individual/sujeitos e duas de lei local de Caxias). 01/12, 02/12, 04/12 e 11/12 estão com 0 lacuna. Tese de 28/11 (ADI 7.783/PE) corrigida e já reimportada; restam 8 links do Buscador no corpo de 28/11 (P2). Próximo prazo: 10 lacunas de 07/12 a 12/12 até 03/12 18:00.
+   Estado (29/11, 21:45 BRT): 12 JSONs de 29/11 a 13/12, **64 teses e 8 lacunas** depois da revisão. Fechadas 12 de 19 lacunas (01/12 a 05/12 e 07/12 a 12/12); as 8 mantidas não têm julgado com link estável (contrato individual/sujeitos, poderes do empregador, intervalos/RSR, reforma tributária, CTM/parcelamento local e duas de Caxias). 01/12, 02/12, 04/12, 08/12, 10/12, 11/12 e 12/12 estão com 0 lacuna. Os 8 links do Buscador em 28/11 foram trocados por fonte oficial; falta o Engenheiro reimportar 28/11 (só links).
 4. **P2 · QA de lançamento e backup real** — QA — 30/11.
    Aceite: relatório de login, progresso após limpar `localStorage`, import repetido, aula em 390 px e export; cron de 29/11 gerou dump com SHA-256 e restore em schema descartável.
    Não pode quebrar: nada — só leitura, sem deploy e sem tocar em `day_progress`/`wrong_answers`.
@@ -37,7 +37,7 @@ Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico 
 ## Bugs e dívidas registrados
 
 - **Aula de 30/11 desatualizada na jornada (P1, conteúdo no ar).** A aula publicada diz 44h semanais. A EC 141/2026 (publicada em 16/10/2026) deu nova redação ao art. 7º, XIII: 8h/dia e 40h/semana, com transição no art. 6 — **42h a partir de 16/12/2026 e 40h a partir de 16/12/2027**. A versão corrigida pelo Acompanhamento assume 40h e muda a resposta da Q14, o que não vale para a prova de 24/01/2027. Import travado até o Curador fixar o texto. Nenhuma das duas versões deve ir ao ar antes disso.
-- **8 links do Buscador Dizer o Direito no corpo de 28/11 (P2).** Fonte secundária já publicada. O Curador troca por inteiro teor oficial até 03/12; o Engenheiro reimporta 28/11 no mesmo dia.
+- **Reimport de 28/11 pendente (P2).** O Curador trocou os 8 links do Buscador por fonte oficial no arquivo; a produção ainda mostra os antigos. Reimport idempotente, junto com o de 30/11.
 
 - **Caderno e badge não atualizam ao encerrar o simulado (P2, visual).** QA reproduziu: erros entram no Neon, mas a tela mantém a contagem antiga até recarregar. Sem perda de dado. Correção sugerida: mesclar o retorno da API em `S.errors` e re-renderizar. Entra depois do simulado de 29/11, não antes.
 - **Conta de teste em produção** (`teste.sim@example.com`). QA limpou os dados (erros, sessões e tentativas zerados), mas a conta segue cadastrada. Remover quando o QA confirmar que não precisa mais dela. Em 29/11 a conta não constava mais.
