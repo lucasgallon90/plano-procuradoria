@@ -44,16 +44,18 @@ Fora da fila até a prova: PWA offline, flashcards e histórico de simulados —
 
 Pedido do Lucas em 29/11: a plataforma precisa hospedar vários concursos; a conta da Mariana fica presa ao de procuradoria de Caxias do Sul, com a rotina de hoje e nenhum toque novo. Plano completo em `multi-concurso.md`.
 
-1. **F0 · Esqueleto no banco, invisível** — Engenheiro — 29/11, 22:00 BRT.
+**Aceleração de 29/11 (pedido do Lucas: “quero ver todas as alterações hoje”).** F0 antecipada para 18:50 BRT, sem janela de 22:00: não há estudo em andamento (0 sessões, simulado de 29/11 sem registro, `day_progress` só em 28/11). F1 e F2 no mesmo branch e num único deploy até 22:00 BRT. Corte: se a F2 não estiver testada até 21:30, publica só a F1 e a F2 vai para 30/11 08:00. É o segundo deploy de feature do dia (o primeiro foi a UI, 09:24), autorizado pelo Lucas.
+
+1. **F0 · Esqueleto no banco, invisível** — Engenheiro — 29/11, 18:50 BRT (antecipada).
    Aceite: migração `0011` com `concursos`, `user_concursos` e `concurso_id` (default transitório para `caxias-procuradoria-2027`) em aulas, questões, progresso, sessões, tentativas e erros; chaves únicas com o concurso; `pg_dump` antes e depois; rollback testado em banco descartável.
    Não pode quebrar: app atual sem uma linha alterada, import de aula, simulado, progresso da Mariana, fila offline.
    Por que o default: o código de hoje não escreve `concurso_id`; sem default todo INSERT quebraria à noite.
 
-2. **F1 · API e import por concurso** — Engenheiro — 30/11 (deploy do dia).
+2. **F1 · API e import por concurso** — Engenheiro — deploy 29/11 (antecipado de 30/11).
    Aceite: rotas resolvem o concurso ativo e aceitam `concurso=<slug>` validado pelo vínculo; import grava no concurso do slug; `build_day.py --concurso`; default transitório removido.
    Não pode quebrar: todas as rotas atuais com a mesma resposta de hoje; import idempotente; aulas de 28/11 a 08/12.
 
-3. **F2 · Interface de escolha** — UX (spec entregue 29/11) e Engenheiro (implementa 01/12, deploy 02/12).
+3. **F2 · Interface de escolha** — UX (spec entregue 29/11) e Engenheiro (implementa 29/11, deploy no mesmo lote da F1 até 22:00).
    Spec: `spec-seletor-concurso.md` (22 critérios). **Corte v1:** seletor no menu só com 2+, folha de seleção, troca com progresso separado, estado "sem aula hoje" e bloqueio de simulado aberto. Ficam para depois da prova: convite por link, cadastro público com escolha, modo consulta de concurso encerrado, sincronia entre abas e busca com 6+.
    Aceite: critérios 1 a 10, 15, 16, 18 a 22 da spec; conta com 1 vínculo sem nenhuma ocorrência de "Trocar de concurso" no DOM; 390 e 768, dois temas.
    Não pode quebrar: conta da Mariana sem seletor em nenhum ponto; login, caderno, simulado; chaves locais passam a incluir o concurso.
