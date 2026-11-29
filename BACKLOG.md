@@ -59,7 +59,7 @@ Fora da fila até a prova: PWA offline, multi-concurso, flashcards e histórico 
 
 **P0 · Tema e correções da auditoria** — Engenheiro — deploy 29/11, 18:05 BRT.
 Aceite: P0-1 (inputs legíveis no escuro), P1-1 (aviso sem estouro), P1-2 (URL da jurisprudência), P1-6 (contraste --on-bad/--on-ok), P1-7 (alvos de 48 px), P1-9/P1-10 (tema e brand-ink no login), P1-11 (impressão clara) e tema em login, senha, setup e migrar; teste 390/768 nos dois temas.
-Estado (29/11, 03:30 BRT): implementado na branch wip/theme-29-11, rebaseada na main; login escuro, 390/768 sem estouro e alvos de 48 conferidos no navegador local; deploy às 18:05.
+Estado (29/11, 09:24 BRT): publicado no deploy `2ofp5pvjl` (commit `57d8e6b`) e aprovado pelo QA em 390/768, nos dois temas; rotina das 18:05 pausada. P1-8 entrou junto.
 Não pode quebrar: simulado do hotfix, login, progresso, import, fila offline.
 
 ## No ar
