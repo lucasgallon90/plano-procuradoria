@@ -123,7 +123,7 @@ try {
   for (const q of [null, TEST_SLUG]) {
     await api("/api/app?action=sims" + (q ? "&concurso=" + q : ""), { method: "POST", cookie: userA.cookie, body: { date: "2026-12-09", total: 10, hits: 5, seconds: 600, updated_at: new Date().toISOString() } });
   }
-  const sims = (await c.query("select concurso_id, client_id from public.study_sessions where user_id=$1 and date='2026-12-09' order by client_id", [userA.id])).rows;
+  const sims = (await c.query("select concurso_id, client_id from public.study_sessions where user_id=$1 and date='2026-12-09' and kind='simulado' order by client_id", [userA.id])).rows;
   (sims.length === 2 && sims.some((x) => x.concurso_id === TEST_ID) && sims.some((x) => x.concurso_id === CAX))
     ? pass("simulados_separados", sims)
     : fail("simulados_separados", sims);
