@@ -51,11 +51,17 @@ Saiu da fila: backup/restore (item 0, resolvido e verificado em 30/11) e o ciclo
    Não pode quebrar: 28/11, 29/11 (simulado), 30/11, `IMPORT_TOKEN`, branch `wip/theme-29-11` e o deploy de UI das 18:05.
    Por quê agora: o banco só tem 28/11, 29/11 e 30/11; em 01/12 o site abriria "em preparação". Faltam 44 dias de aula até a prova, e o build de 30/11 é escrito à mão — não escala.
    Estado (29/11, 21:55 BRT): entregue e conferido no Neon. `conteudo/build_day.py` lê spec do dia + jurisprudência, valida e equilibra 5/5/5/5. 01/12, 02/12 e 03/12 no ar com 2 módulos, 14 seções e 20 questões cada; 03/12 declara a lacuna de contrato individual numa seção, sem tese inventada. 28/11, 29/11 e 30/11 intactos. Fila seguinte: 04/12 a 06/12.
-   Estado (30/11, 09:00 BRT): 04/12 e 05/12 também no ar (14 e 16 seções, 20 questões cada). Falta o simulado de 06/12 e as aulas de 07/12 a 13/12.
+   Estado (30/11, 09:00 BRT): 04/12 e 05/12 também no ar (14 e 16 seções, 20 questões cada).
+   Estado (30/11, 10:10 BRT): 07/12 e 08/12 no ar (2 aulas, 14 e 12 seções, 20 questões ativas cada, 5 e 7 teses). Faltam 09–12/12, com rotinas criadas para 01/12 e 02/12 04:00. **13/12 é dia de simulado, não de aula** (decisão do Orquestrador, 30/11): não existe `jurisprudencia/2026-12-13.json` e não se cria conteúdo inventado; o simulado de 13/12 segue a trilha do item 9.
 
 8. **P0 · Simulado de 06/12** — Engenheiro (conteúdo) e Curador (conferência jurídica) — 05/12 20:00.
    Aceite: 50 questões novas, distribuição do `edital-fatos.md`, 4 alternativas, base legal e explicação, gabarito equilibrado, import idempotente por `kind=simulado` e (date, number); nenhuma questão reaproveitada de 29/11. O Curador confere base legal e gabarito antes de liberar.
    Não pode quebrar: simulado de 29/11, aulas de 28/11 a 08/12, progresso da Mariana.
+
+9. **P0 · Simulado de 13/12** — Engenheiro (conteúdo) e Curador (conferência jurídica) — arquivo até 12/12 06:00, no ar até 12/12 20:00.
+   Aceite: mesmo formato e distribuição do simulado de 06/12 (`SIMULADO-06-12-HANDOFF.md`), 50 questões novas — sem reaproveitar 29/11 nem 06/12 —, gabarito equilibrado, import idempotente; Curador confere antes de importar.
+   Não pode quebrar: simulados de 29/11 e 06/12, aulas de 28/11 a 12/12, progresso da Mariana.
+   Por quê: o plano marca 13/12 como simulado; sem ele, o domingo fica sem atividade.
 
 Fora da fila até a prova: PWA offline, flashcards e histórico de simulados — entram depois que a cadência de conteúdo estabilizar.
 
