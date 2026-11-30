@@ -3,6 +3,7 @@
 import { sql } from "../../lib/db.js";
 import { cleanBody, messageRate, requireAdmin, validClientId, RATE_MAX } from "../../lib/agent.js";
 import { body, json, only, sameOrigin } from "../../lib/http.js";
+import { notifyAgentMessage } from "../../lib/agent-webhook.js";
 
 export default async function handler(req, res) {
   if (!only(req, res, ["POST"])) return;
@@ -38,7 +39,14 @@ export default async function handler(req, res) {
     on conflict (user_id, client_id) where client_id is not null do nothing
     returning id, author, body, client_id, created_at
   `;
-  if (inserted.length) return json(res, 201, { ok: true, message: inserted[0] });
+  if (inserted.length) {
+    const row = inserted[0];
+    json(res, 201, { ok: true, message: row });
+    // Resposta já saiu; o aviso é best-effort e nunca altera o 201.
+    const occurredAt = new Date(row.created_at || Date.now()).toISOString();
+    await notifyAgentMessage({ messageId: row.id, userId: user.user_id, occurredAt }).catch(() => {});
+    return;
+  }
 
   const existing = await sql`
     select id, author, body, client_id, created_at
