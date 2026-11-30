@@ -8,3 +8,7 @@ incidente-import-29/11 | 2026-11-29 19:11 BRT | Vercel DDoS Mitigation desafia o
 canal-admin-29/11 | 2026-11-29 19:48 BRT | feature: canal "Fale com o Prumo" (0013, /api/agent, FAB, gaveta, quadro; terceiro deploy de feature do dia, autorizado) | 615bac4
 backup-v2-29/11 | 2026-11-29 20:18 BRT | fix: backup lógico v2 (17 tabelas, F0/F1/0013) e restore comparando colunas; cron testado em produção com restore | f4ddaba
 webhook-canal-29/11 | 2026-11-29 21:45 BRT | feature: aviso assinado no 201 para o Orquestrador (OPENBOT_WEBHOOK_URL/SECRET); código pronto, deploy previsto 30/11 08:00 | pendente
+
+> **Desvio de 29/11 (registrado em 30/11 pelo Orquestrador).** Três deploys de feature no mesmo dia: `ui-29/11` 09:24 (`57d8e6b`), `f1f2-multiconcurso` 18:51 (`c6940fc`) e `canal-admin-29/11` 19:48 (`615bac4`). Os três foram autorizados por escrito pelo Lucas no mesmo dia, como aceleração pedida; nenhum foi hotfix disfarçado. Desvio consciente, não vira prática.
+>
+> **30/11.** Nenhum deploy até 09:00. O `webhook-canal-29/11`, previsto para 08:00, não saiu: faltam `OPENBOT_WEBHOOK_URL` e `OPENBOT_WEBHOOK_SECRET` na Vercel porque o segredo do webhook ainda não foi criado pelo Lucas. Bloqueio é do segredo, não do código (`2a781ae`, 5 testes verdes). Reagendar para o primeiro horário livre depois do segredo; hoje o canal segue respondendo pela checagem de 3 minutos.
