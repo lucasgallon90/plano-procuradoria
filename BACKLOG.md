@@ -75,6 +75,7 @@ Saiu da fila: backup/restore (item 0, resolvido e verificado em 30/11) e o ciclo
     Não pode quebrar: fluxo Hoje→aula→simulado→caderno, check-in, cronômetro e encerramento do simulado, conta com 1 concurso sem seletor, alvos de 48 px, impressão.
     Estado (01/12): spec recebida do UX e despachada ao Engenheiro. Não houve deploy de feature em 01/12; se o segredo do webhook chegar antes da publicação, os dois entram no mesmo deploy para não furar a regra de 1 por dia.
     Estado (01/12, 11:55 BRT): os 5 ajustes implementados e testados em 360/390/768 nos dois temas; deploy único `7cx2jzldw` (`a3ea5b1`). O webhook do canal continua desligado (sem `OPENBOT_WEBHOOK_URL`/`SECRET`).
+    Pendência menor (QA 01/12): a 360 CSS px o título do topbar no simulado ainda corta ("Simula…") e o subtítulo "50 questões em 2h30" corta em 360/390; ajustar na próxima passagem, sem novo deploy hoje.
 
 Fora da fila até a prova: PWA offline, flashcards e histórico de simulados — entram depois que a cadência de conteúdo estabilizar.
 
