@@ -394,8 +394,7 @@
       '<h2 class="lesson-card-title">Carregando a aula…</h2>' +
       '<p class="lesson-card-sub">Conteúdo e questões do dia</p></div>' +
       '<span class="lesson-badge" hidden></span></div>' +
-      '<div class="bar lesson-bar"><i style="width:0%"></i></div>' +
-      '<div class="btn-row"><button class="btn primary" type="button" data-lesson="' + d.data + '" disabled>Abrir a aula</button></div></div>';
+      '<div class="bar lesson-bar"><i style="width:0%"></i></div></div>';
   }
 
   function renderLessonCard(date, data) {
@@ -405,7 +404,8 @@
     const sub = card.querySelector(".lesson-card-sub");
     const bar = card.querySelector(".lesson-bar i");
     const badge = card.querySelector(".lesson-badge");
-    const btn = card.querySelector("[data-lesson]");
+    const btn = document.querySelector('[data-hero-lesson="' + date + '"]');
+    const setBtn = (text, disabled) => { if (btn) { btn.textContent = text; btn.disabled = disabled; } };
     const day = dayByDate(date);
     const sections = lessonSections(data);
     const read = lessonReadCount(data);
@@ -416,8 +416,7 @@
       title.textContent = day ? day.titulo : "Aula do dia";
       sub.textContent = "Aula em preparação — previsão: 20:00 do dia anterior.";
       badge.hidden = true;
-      btn.textContent = "Em preparação";
-      btn.disabled = true;
+      setBtn("Em preparação", true);
       return;
     }
     const titles = (data.modules || []).map((m) => m.title).filter(Boolean);
@@ -425,8 +424,7 @@
     title.textContent = titles.join(" + ") || "Aula do dia";
     sub.textContent = discs.join(" · ") + " · " + sections.length + " seções · " + totalQ + " questões";
     bar.style.width = (sections.length ? Math.round((read / sections.length) * 100) : 0) + "%";
-    btn.disabled = false;
-    btn.textContent = read || answered ? "Continuar a aula" : "Começar a aula";
+    setBtn(read || answered ? "Continuar a aula" : "Começar a aula", false);
     if (lessonCompleted(data)) {
       badge.hidden = false;
       badge.textContent = "Concluída";
@@ -456,7 +454,8 @@
         if (!card) return;
         const title = card.querySelector(".lesson-card-title");
         const sub = card.querySelector(".lesson-card-sub");
-        const btn = card.querySelector("[data-lesson]");
+        const btn = document.querySelector('[data-hero-lesson="' + date + '"]');
+    const setBtn = (text, disabled) => { if (btn) { btn.textContent = text; btn.disabled = disabled; } };
         if (title) title.textContent = "Aula indisponível agora";
         if (sub) sub.textContent = "Tente de novo em instantes.";
         if (btn) { btn.disabled = false; btn.textContent = "Tentar de novo"; }
@@ -758,9 +757,10 @@
       '<div class="meta">' + statusLine() + '<span class="pill brand">' + d.blocks.reduce((n, b) => n + b.min, 0) + " min</span>" +
       '<span class="pill">' + d.blocks.length + " blocos</span>" + (d.revisao15 ? '<span class="pill ok">Revisão 15 dias</span>' : "") + "</div>" +
       (d.obs ? '<p class="goals">' + esc(d.obs) + "</p>" : "") +
-      '<div class="btn-row"><button class="btn primary" data-complete-day="' + d.data + '">' + ICON.check + " Concluir o dia</button>" +
-      '<button class="btn" data-checkin="' + d.data + '">' + ICON.mail + " Enviar check-in</button>" +
-      '<button class="btn ghost" data-print="' + d.data + '">' + ICON.print + " Imprimir</button></div></div>" +
+      '<button class="btn primary" type="button" data-lesson="' + d.data + '" data-hero-lesson="' + d.data + '" disabled>Carregando a aula…</button>' +
+      '<div class="hero-actions"><button class="btn" data-complete-day="' + d.data + '">' + ICON.check + " Concluir o dia</button>" +
+      '<button class="btn" data-checkin="' + d.data + '">' + ICON.mail + " Enviar check-in</button></div>" +
+      '<button class="link-btn" type="button" data-print="' + d.data + '">' + ICON.print + " Imprimir</button></div>" +
       lessonCardHTML(d) +
       reviewBanner(d) +
       simHTML(d) +
@@ -779,9 +779,16 @@
       '<input id="q" type="search" placeholder="ex.: tributário, controle de constitucionalidade" autocomplete="off"></div>' +
       '<div class="filters" role="group" aria-label="Filtrar por disciplina">' +
       disc.map((x) => '<button class="chip" data-disc="' + esc(x) + '" aria-pressed="' + (filter === x) + '">' + esc(x) + "</button>").join("") +
-      "</div><div id=\"list\"></div>";
+      "</div>" +
+      '<button class="btn ghost filters-more" type="button" id="filtersMore" aria-label="Mais disciplinas">Mais disciplinas →</button>' +
+      '<div id="list"></div>';
     renderList("");
     $("#q").addEventListener("input", (e) => renderList(e.target.value));
+    const moreBtn = $("#filtersMore");
+    if (moreBtn) moreBtn.addEventListener("click", () => {
+      const f = $(".filters");
+      if (f) f.scrollBy({ left: 240, behavior: "smooth" });
+    });
   };
 
   function renderList(q) {
@@ -818,8 +825,10 @@
       '<div class="section-head"><h2>Marcos no cronograma</h2></div>' +
       wins.map((d) => {
         const r = d.revisao15;
+        const left = Math.ceil((parseISO(r.ate) - parseISO(todayISO())) / 864e5);
+        const when = left === 0 ? "hoje" : left > 0 ? "em " + left + " dias" : "há " + Math.abs(left) + " dias";
         return '<div class="card" style="padding:16px;margin-bottom:10px"><div class="b-head"><strong>' + br(r.ate) + "</strong>" +
-          '<span class="pill">' + r.dias + " dias</span></div>" +
+          '<span class="pill">' + when + "</span></div>" +
           '<p class="b-text">' + r.disciplinas.map(esc).join(" · ") + "</p>" +
           '<div class="btn-row" style="margin-top:10px"><button class="btn" data-open="' + d.data + '">Abrir o dia</button></div></div>';
       }).join("") +
@@ -938,6 +947,7 @@
   };
 
 const BACKLOG = [
+    { s: "done", w: "Hoje", t: "Ajustes de tela do estudo", d: "Começar a aula sem rolar, simulado com um relógio e título inteiro, filtros com sinal de rolagem, revisão com distância em dias e nada escondido atrás do botão do Prumo." },
     { s: "done", w: "Hoje", t: "Login e progresso no banco", d: "E-mail e senha, sessão de 30 dias. Progresso, erros, aulas e simulados no Postgres e de volta em qualquer aparelho." },
     { s: "done", w: "Hoje", t: "Aula completa por dia", d: "Leitor com módulos, seções recolhíveis, exemplos, jurisprudência conferida e progresso por seção." },
     { s: "done", w: "Hoje", t: "20 questões com correção imediata", d: "Uma por vez, alternativas destacadas, explicação, base legal, placar e refazer só os erros." },
@@ -1275,7 +1285,8 @@ const BACKLOG = [
     return '<details class="sim-nav"><summary>Mapa das questões · ' + SIM.questions.filter((q) => q.answered).length + "/" + SIM.questions.length + "</summary>" +
       '<div class="sim-grid">' + SIM.questions.map((q, i) =>
         '<button type="button" class="sim-cell' + (q.answered ? " is-answered" : "") + (i === SIM_UI.index ? " is-current" : "") + '" data-sim-jump="' + i + '" aria-label="Ir para questão ' + q.number + '">' + q.number + "</button>"
-      ).join("") + "</div></details>";
+      ).join("") + "</div>" +
+      '<div class="btn-row sim-finish-row"><button class="btn danger" type="button" data-sim-finish="1">Encerrar simulado</button></div></details>';
   }
 
   function renderSimQuestion() {
@@ -1433,9 +1444,7 @@ const BACKLOG = [
       "<h1>" + esc(day ? day.titulo : "Simulado de domingo") + "</h1>" +
       '<p class="lesson-sub">' + (SIM.questions.length < 50 ? "Parcial: " + SIM.questions.length + " de 50 questões. " : "") +
       "Uma por vez. A resposta é salva ao tocar na alternativa.</p></div>" +
-      '<div class="sim-timer"><div class="sim-clock" data-simclock="' + SIM_DATE + '">' + hms(remaining) + "</div>" +
-      '<span id="simCount">' + answered + "/" + SIM.questions.length + "</span></div></div>" +
-      '<div class="btn-row"><button class="btn danger" type="button" data-sim-finish="1">Encerrar simulado</button></div></div>' +
+      '<div class="sim-timer"><span id="simCount">' + answered + "/" + SIM.questions.length + "</span></div></div></div>" +
       '<div id="simNav">' + simNavHTML() + "</div>" +
       '<div id="simQBox">' + simQuestionHTML() + "</div>";
   };
