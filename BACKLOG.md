@@ -8,7 +8,8 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 2. **P0 · Aulas de 07/12 a 13/12 no ar** — Engenheiro — 06/12 06:00 (07/12 e 08/12 até 01/12 06:00). Sem isso, o app abre "em preparação" na segunda-feira.
 3. **P1 · Canal em tempo real** — bloqueado no segredo do Lucas, não no código: recurso pronto em `2a781ae`, sem deploy. Até lá, resposta em até 3 minutos pela checagem periódica.
 4. **P1 · Dívidas pequenas** — reimport de 28/11 (8 links oficiais), badge e caderno após encerrar o simulado, aviso de simulado aberto sem resposta.
-5. **P2 · QA de regressão** do lote da semana, sem tocar em dados da Mariana.
+5. **P1 · Lote de UI de 01/12** — 5 ajustes com spec do UX; entrega antes do simulado de 06/12 (item 10 da fila).
+6. **P2 · QA de regressão** do lote da semana, sem tocar em dados da Mariana.
 
 Saiu da fila: backup/restore (item 0, resolvido e verificado em 30/11) e o ciclo de UI de 29/11 (publicado).
 
@@ -62,6 +63,17 @@ Saiu da fila: backup/restore (item 0, resolvido e verificado em 30/11) e o ciclo
    Aceite: mesmo formato e distribuição do simulado de 06/12 (`SIMULADO-06-12-HANDOFF.md`), 50 questões novas — sem reaproveitar 29/11 nem 06/12 —, gabarito equilibrado, import idempotente; Curador confere antes de importar.
    Não pode quebrar: simulados de 29/11 e 06/12, aulas de 28/11 a 12/12, progresso da Mariana.
    Por quê: o plano marca 13/12 como simulado; sem ele, o domingo fica sem atividade.
+
+10. **P1 · Lote de UI da auditoria de 01/12 (5 ajustes)** — UX (spec pronta em 01/12) e Engenheiro — implementar e testar 01/12; deploy até 02/12, antes do simulado de 06/12.
+    Auditoria de 01/12: build do deploy servido local, conta admin de teste com 1 concurso, 360/390/768 nos dois temas. Contraste sem falha; alvos ≥48 px, exceto "Sair" (46×48). Achados, por impacto no estudo:
+    1. **Hoje 390/360** — "Continuar a aula" fica abaixo da dobra (y=851 num viewport de 844; y=919 em 360×660), porque o hero tem 472 px e 3 botões empilhados. Ajuste: "Continuar a aula" sobe para o hero como primário; "Concluir o dia" + "Enviar check-in" em grade de 2 colunas (48 px); "Imprimir" como link discreto.
+    2. **Simulado 390/360** — topbar mostra "Si…" e "50 …", há 2 relógios e "Encerrar simulado" acima da questão. Causa conferida no código: `#countdown` recebe `hidden`, mas `.countdown{display:flex}` vence o padrão do navegador e os 56 px continuam ocupando espaço. Ajuste: `[hidden]{display:none!important}`, remover o `.sim-clock` do cartão e levar "Encerrar simulado" para o fim do mapa.
+    3. **Cronograma 360/768** — 1.558 px de chips em 336/712, com rolagem escondida e sem sinal: "Constitucional" cortado em 390 e "Tributário" em 768. Ajuste: `mask-image` de 24 px + `padding-right:24px` + seta "Mais disciplinas" (rola 240 px).
+    4. **Revisão 15 dias 360** — os três marcos mostram "13 dias" (a largura do período), o que se lê como contagem regressiva. Ajuste: calcular de `r.ate` ("em 12 dias", "em 27 dias", "em 42 dias", "hoje" no dia).
+    5. **FAB "Falar com o Prumo" 390/360** — cobre 52×20 px dos dois últimos percentuais do Desempenho e 41×23 px do selo "0/20 questões". Ajuste: em ≤1023 px, `.disc-row{padding-right:64px}` e `#view{padding-bottom:96px}`.
+    Aceite: os 5 ajustes valem em 360, 390 e 768 nos dois temas; dá para começar a aula sem rolar em 390; um relógio só e título inteiro no simulado; filtros com sinal de rolagem, alcançáveis por toque e teclado; marcos com distância coerente.
+    Não pode quebrar: fluxo Hoje→aula→simulado→caderno, check-in, cronômetro e encerramento do simulado, conta com 1 concurso sem seletor, alvos de 48 px, impressão.
+    Estado (01/12): spec recebida do UX e despachada ao Engenheiro. Não houve deploy de feature em 01/12; se o segredo do webhook chegar antes da publicação, os dois entram no mesmo deploy para não furar a regra de 1 por dia.
 
 Fora da fila até a prova: PWA offline, flashcards e histórico de simulados — entram depois que a cadência de conteúdo estabilizar.
 
