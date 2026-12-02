@@ -103,7 +103,7 @@ Botão flutuante no app, só para conta admin, abrindo uma conversa com o Orques
 
 4. **P1 · Andamento do pedido** — Engenheiro — 02/12.
    Cada pedido ganhou uma linha do tempo com data/hora, status e observação. O Orquestrador registra pelo CLI (`status --note` e `log --note`); a folha mostra do "pedido recebido" ao "no ar".
-   Estado (02/12, 17:23 BRT): deploy `pib6b657i` (`1336f3a`); migração 0014 aplicada; CLI e folha testados em 390/768 nos dois temas; backfill dos 2 pedidos atuais (4 atualizações).
+   Estado (02/12, 17:23 BRT): aprovado pelo QA no deploy `pib6b657i` (`1336f3a`); migração 0014 aplicada; CLI e folha testados em 390/768 nos dois temas; backfill dos 2 pedidos atuais (4 atualizações). Observação do QA: cartão com só o evento de criação mostrava "Atualizado em"; corrigido no main (`51790e8`), entra no próximo deploy.
 
 
 ## Multi-concurso — 29/11 a 12/12
