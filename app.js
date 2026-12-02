@@ -1244,6 +1244,7 @@
   };
 
 const BACKLOG = [
+    { s: "done", w: "Hoje", t: "Acompanhe o andamento dos pedidos", d: "Cada pedido mostra as etapas com data e hora na folha, do pedido recebido ao no ar." },
     { s: "done", w: "Hoje", t: "Cronograma em calendário", d: "Veja o mês inteiro, com a meta de cada dia, navegação por teclado e impressão do mês; a lista continua sendo o padrão." },
     { s: "done", w: "Hoje", t: "Ajustes de tela do estudo", d: "Começar a aula sem rolar, simulado com um relógio e título inteiro, filtros com sinal de rolagem, revisão com distância em dias e nada escondido atrás do botão do Prumo." },
     { s: "done", w: "Hoje", t: "Login e progresso no banco", d: "E-mail e senha, sessão de 30 dias. Progresso, erros, aulas e simulados no Postgres e de volta em qualquer aparelho." },
@@ -2588,8 +2589,11 @@ const BACKLOG = [
 
   const AGENT_BADGE = { todo: "Vai ser feito", doing: "Está sendo feito", done: "Já está no ar", deferred: "Adiado", rejected: "Não vai ser feito" };
   const AGENT_COLS = [{ k: "todo", t: "Vai ser feito" }, { k: "doing", t: "Está sendo feito" }, { k: "done", t: "Pronto" }];
+  const agentWhen = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(", ", " · ");
   const agentDateLine = (r) => {
     if (r.status === "done") return "No ar desde " + agentShort(r.done_at || r.updated_at);
+    const ups = Array.isArray(r.updates) ? r.updates : [];
+    if (ups.length) return "Atualizado em " + agentWhen(ups[ups.length - 1].created_at);
     return "Pedido em " + agentShort(r.created_at);
   };
   const agentCard = (r) =>
@@ -2638,11 +2642,18 @@ const BACKLOG = [
     const body = $("#agentDetailBody");
     const title = $("#agentDetailTitle");
     if (title) title.textContent = r.title;
+    const ups = Array.isArray(r.updates) ? r.updates : [];
+    const timeline = ups.length
+      ? ups.map((u) => '<li><time>' + esc(agentWhen(u.created_at)) + "</time><strong>" +
+          esc(u.note === "Pedido criado" ? "Pedido recebido" : (AGENT_BADGE[u.status] || u.status)) + "</strong>" +
+          (u.note && u.note !== "Pedido criado" ? "<p>" + esc(u.note) + "</p>" : "") + "</li>").join("")
+      : '<li><time>' + esc(agentWhen(r.created_at)) + "</time><strong>Pedido recebido</strong></li>";
     body.innerHTML =
       '<span class="agent-badge ' + (r.status === "done" ? "done" : r.status === "rejected" ? "rejected" : r.status === "deferred" ? "deferred" : "") + '">' + esc(AGENT_BADGE[r.status] || "") + "</span>" +
       "<h4>" + esc(r.title) + "</h4>" +
       '<p class="agent-detail-what"><strong>O que muda para você</strong><br>' + esc(r.what_changes || "") + "</p>" +
       '<p><strong>' + esc(agentDateLine(r)) + "</strong></p>" +
+      '<div class="agent-timeline-wrap"><h5>Andamento</h5><ol class="agent-timeline">' + timeline + "</ol></div>" +
       (r.status === "deferred" || r.status === "rejected" ? "<p>" + esc(r.reason || "") + "</p>" : "") +
       (r.link_target ? '<p><button class="btn" type="button" data-agent-go="' + esc(r.link_target) + '">Ver na tela</button></p>' : "");
     detail.hidden = false;

@@ -44,9 +44,24 @@ export default async function handler(req, res) {
     limit 100
   `;
 
+  const updates = await sql`
+    select request_id, status, note, created_at
+    from public.agent_request_updates
+    where request_id in (
+      select id from public.agent_requests where user_id = ${user.user_id}
+    )
+    order by created_at asc
+  `;
+  const byRequest = new Map();
+  for (const u of updates) {
+    if (!byRequest.has(u.request_id)) byRequest.set(u.request_id, []);
+    byRequest.get(u.request_id).push(u);
+  }
+  const requestsWithUpdates = requests.map((r) => ({ ...r, updates: byRequest.get(r.id) || [] }));
+
   json(res, 200, {
     messages,
-    requests,
+    requests: requestsWithUpdates,
     has_more: hasMore,
     server_time: new Date().toISOString(),
   });

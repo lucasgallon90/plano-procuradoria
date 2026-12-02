@@ -78,29 +78,67 @@ if (cmd === "list") {
   const status = String(opts.status || "todo");
   if (!STATUSES.includes(status)) fail("status invalido: " + status);
   const uid = await userId();
-  const r = await db.query(
-    `insert into public.agent_requests (user_id, title, what_changes, status, reason, link_target, done_at)
-     values ($1,$2,$3,$4,$5,$6, case when $4 = 'done' then now() else null end)
-     returning id`,
-    [uid, String(opts.title).trim(), String(opts.changes || "").trim(), status, String(opts.reason || "").trim(), opts.link ? String(opts.link).trim() : null]
-  );
-  console.log(`cartao ${r.rows[0].id} em ${status}`);
+  const note = opts.note && opts.note !== true ? String(opts.note).trim() : "Pedido criado";
+  if (note.length > 500) fail("--note acima de 500 caracteres");
+  await db.query("begin");
+  try {
+    const r = await db.query(
+      `insert into public.agent_requests (user_id, title, what_changes, status, reason, link_target, done_at)
+       values ($1,$2,$3,$4,$5,$6, case when $4 = 'done' then now() else null end)
+       returning id`,
+      [uid, String(opts.title).trim(), String(opts.changes || "").trim(), status, String(opts.reason || "").trim(), opts.link ? String(opts.link).trim() : null]
+    );
+    await db.query(
+      "insert into public.agent_request_updates (request_id, status, note) values ($1,$2,$3)",
+      [r.rows[0].id, status, note]
+    );
+    await db.query("commit");
+    console.log(`cartao ${r.rows[0].id} em ${status}`);
+  } catch (err) { await db.query("rollback"); fail(err.message); }
 } else if (cmd === "status") {
   if (!opts.id || opts.id === true) fail("faltou --id");
   const status = String(opts.status || "");
   if (!STATUSES.includes(status)) fail("status invalido: " + status);
-  const r = await db.query(
-    `update public.agent_requests
-     set status = $2,
-         reason = coalesce($3, reason),
-         done_at = case when $2 = 'done' then now() else null end,
-         updated_at = now()
-     where id = $1
-     returning id, title, status, done_at`,
-    [opts.id, status, opts.reason ? String(opts.reason).trim() : null]
-  );
-  if (!r.rowCount) fail("cartao nao encontrado");
-  console.log(`${r.rows[0].id} -> ${r.rows[0].status}${r.rows[0].done_at ? " (no ar desde " + r.rows[0].done_at.toISOString() + ")" : ""}`);
+  const note = opts.note && opts.note !== true ? String(opts.note).trim() : "";
+  if (note.length > 500) fail("--note acima de 500 caracteres");
+  await db.query("begin");
+  try {
+    const r = await db.query(
+      `update public.agent_requests
+       set status = $2,
+           reason = coalesce($3, reason),
+           done_at = case when $2 = 'done' then now() else null end,
+           updated_at = now()
+       where id = $1
+       returning id, title, status, done_at`,
+      [opts.id, status, opts.reason ? String(opts.reason).trim() : null]
+    );
+    if (!r.rowCount) { await db.query("rollback"); fail("cartao nao encontrado"); }
+    await db.query(
+      "insert into public.agent_request_updates (request_id, status, note) values ($1,$2,$3)",
+      [r.rows[0].id, status, note]
+    );
+    await db.query("commit");
+    console.log(`${r.rows[0].id} -> ${r.rows[0].status}${r.rows[0].done_at ? " (no ar desde " + r.rows[0].done_at.toISOString() + ")" : ""}${note ? " | " + note : ""}`);
+  } catch (err) { await db.query("rollback"); fail(err.message); }
+} else if (cmd === "log") {
+  if (!opts.id || opts.id === true) fail("faltou --id");
+  if (!opts.note || opts.note === true) fail("faltou --note");
+  const note = String(opts.note).trim();
+  if (!note) fail("--note vazio");
+  if (note.length > 500) fail("--note acima de 500 caracteres");
+  await db.query("begin");
+  try {
+    const cur = await db.query("select status from public.agent_requests where id = $1", [opts.id]);
+    if (!cur.rowCount) { await db.query("rollback"); fail("cartao nao encontrado"); }
+    await db.query(
+      "insert into public.agent_request_updates (request_id, status, note) values ($1,$2,$3)",
+      [opts.id, cur.rows[0].status, note]
+    );
+    await db.query("update public.agent_requests set updated_at = now() where id = $1", [opts.id]);
+    await db.query("commit");
+    console.log(`andamento ${opts.id} (${cur.rows[0].status}) | ${note}`);
+  } catch (err) { await db.query("rollback"); fail(err.message); }
 } else if (cmd === "show") {
   const uid = await userId();
   const rows = await db.query(
@@ -112,7 +150,7 @@ if (cmd === "list") {
   if (!rows.rowCount) console.log("quadro vazio");
   rows.rows.forEach((r) => console.log(`${r.status.padEnd(8)} ${r.id} ${r.title}${r.reason ? " | " + r.reason : ""}${r.link_target ? " | ver: " + r.link_target : ""}`));
 } else {
-  console.log("comandos: list | thread | reply | request | status | show");
+  console.log("comandos: list | thread | reply | request | status | log | show");
   process.exitCode = 2;
 }
 

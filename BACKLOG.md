@@ -101,6 +101,11 @@ Botão flutuante no app, só para conta admin, abrindo uma conversa com o Orques
    A rotina de webhook existe e o código está pronto e testado em `2a781ae` (5 testes verdes, assinatura HMAC, aviso só no 201 e depois da resposta).
    Estado (02/12, 13:40 BRT): `OPENBOT_WEBHOOK_URL` e `OPENBOT_WEBHOOK_SECRET` gravadas na Vercel (production/preview/development), sem exibir o valor em chat ou log; o segredo foi validado contra o endpoint do OpenBot (202). Como as variáveis foram criadas depois do deploy das 08:23, o runtime só as enxerga num novo deploy: despachado ao Engenheiro como exceção autorizada pelo Lucas (segundo deploy de feature do dia, a registrar como desvio). Até o deploy, a checagem de 3 minutos continua.
 
+4. **P1 · Andamento do pedido** — Engenheiro — 02/12.
+   Cada pedido ganhou uma linha do tempo com data/hora, status e observação. O Orquestrador registra pelo CLI (`status --note` e `log --note`); a folha mostra do "pedido recebido" ao "no ar".
+   Estado (02/12): migração 0014 aplicada, CLI e folha testados em 390/768 nos dois temas; deploy registrado no `deploy-log.md`.
+
+
 ## Multi-concurso — 29/11 a 12/12
 
 Pedido do Lucas em 29/11: a plataforma precisa hospedar vários concursos; a conta da Mariana fica presa ao de procuradoria de Caxias do Sul, com a rotina de hoje e nenhum toque novo. Plano completo em `multi-concurso.md`.
