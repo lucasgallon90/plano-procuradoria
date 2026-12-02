@@ -79,6 +79,12 @@ Saiu da fila: backup/restore (item 0, resolvido e verificado em 30/11) e o ciclo
 
 Fora da fila até a prova: PWA offline, flashcards e histórico de simulados — entram depois que a cadência de conteúdo estabilizar.
 
+## Cronograma em calendário (pedido da Mariana, 02/12)
+
+1. **P1 · Visualização Calendário no Cronograma** — Engenheiro — spec do UX; deploy 02/12.
+   Leitura mensal do mesmo plano (59 dias, 214 blocos, 8 simulados, 3 revisões), atrás do toggle "Lista | Calendário" persistido no aparelho; lista continua padrão; grade de 6 semanas no domingo; célula compacta no 390 e com meta no 768; tocar abre a folha do dia; impressão do mês; teclado e leitor de tela.
+   Estado (02/12): implementado e testado em 360/390/768 nos dois temas; 20 critérios conferidos, com impressão visual e mês vazio não observáveis; deploy registrado no `deploy-log.md`.
+
 ## Canal direto da Mariana — chat + kanban (pedido do Lucas, 29/11)
 
 Botão flutuante no app, só para conta admin, abrindo uma conversa com o Orquestrador e um quadro de pedidos em três colunas ("vai ser feito", "está sendo feito", "pronto"). Ela pede em linguagem simples; eu respondo, transformo em item e movo o cartão. Ela não aprova nada sozinha, não vê segredo, item de segurança ou dado de outra pessoa, e nenhum pedido dela vira deploy sem passar por mim.

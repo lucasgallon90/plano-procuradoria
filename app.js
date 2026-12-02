@@ -772,9 +772,304 @@
   };
 
   let filter = "Todas";
+
+  /* ---------------- cronograma: lista e calendário ---------------- */
+  const CAL_KEY = KEY + ".cronograma";
+  const CAL_MONTHS = [...new Set(DAYS.map((d) => d.data.slice(0, 7)))].sort();
+  const CAL = { mode: "list", month: CAL_MONTHS[0], focus: null, listQuery: "", listScroll: 0, ready: false, today: null };
+  const CAL_DOW = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
+  const calIc = {
+    book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 1-2-2z"/><path d="M13 3h5a2 2 0 0 1 2 2v16h-7"/></svg>',
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>',
+    target: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>',
+    flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14a8 8 0 1 1-9-10 6.5 6.5 0 0 0 9 10z"/></svg>',
+    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l6 6L20 6"/></svg>',
+    dot: '<span class="cal-dot" aria-hidden="true"></span>',
+    circle: '<span class="cal-mute-dot" aria-hidden="true"></span>',
+    bar: '<span class="cal-bar-demo" aria-hidden="true"></span>',
+    today: '<span class="cal-today-demo" aria-hidden="true"></span>',
+  };
+
+  const monthOf = (isoStr) => String(isoStr).slice(0, 7);
+  const calStored = () => { try { return JSON.parse(localStorage.getItem(CAL_KEY)) || {}; } catch (e) { return {}; } };
+  const calSave = () => { try { localStorage.setItem(CAL_KEY, JSON.stringify({ mode: CAL.mode, month: CAL.month, focus: CAL.focus, day: todayISO() })); } catch (e) {} };
+  const monthDays = (key) => DAYS.filter((d) => d.data.slice(0, 7) === key);
+  const firstContent = (key) => (monthDays(key)[0] || {}).data || null;
+  const minTotal = (d) => d.blocks.reduce((n, b) => n + b.min, 0);
+  const hmLabel = (mins) => (mins >= 60 ? Math.floor(mins / 60) + "h" + (mins % 60 ? String(mins % 60).padStart(2, "0") : "") : mins + "m");
+  const monthLabel = (key) => {
+    const [y, m] = key.split("-").map(Number);
+    const t = new Date(y, m - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  };
+  const calType = (d) => (d.kind === "simulado" ? "Simulado" : d.kind === "prova" ? "Prova" : d.kind === "descanso" ? "Descanso" : "Aula");
+  const calIcon = (d) => (d.kind === "simulado" ? calIc.play : d.kind === "prova" ? calIc.flag : d.kind === "descanso" ? calIc.moon : calIc.book);
+
+  function calLoadText(d) {
+    const mins = minTotal(d);
+    if (d.kind === "simulado") return hmLabel((d.simulado && d.simulado.tempo) || 150);
+    if (d.kind === "prova") return "PROVA";
+    if (d.kind === "descanso") return "DESC";
+    return d.blocks.length + "b · " + mins + "m";
+  }
+  function calMetaText(d) {
+    const mins = minTotal(d);
+    if (d.kind === "simulado") return hmLabel((d.simulado && d.simulado.tempo) || 150) + " · " + d.blocks.length + " blocos";
+    if (d.kind === "prova") return "Dia da prova";
+    if (d.kind === "descanso") return d.blocks.length + " blocos · " + mins + " min";
+    return d.blocks.length + " blocos · " + mins + " min";
+  }
+  function calAria(d) {
+    const md = new Date(d.data + "T00:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
+    if (d.kind === "prova") return md + ", dia da prova objetiva.";
+    if (d.kind === "descanso") return md + ", descanso e balanço.";
+    if (d.kind === "simulado") {
+      return md + ", simulado" + (d.revisao15 ? " e revisão de 15 dias" : "") + ", 2 horas e 30 minutos.";
+    }
+    const discs = [...new Set((d.foco || []).map(pretty))].join(" e ");
+    return md + ', aula de ' + discs + ', "' + d.titulo + '", ' + d.blocks.length + " blocos, " + minTotal(d) +
+      " minutos, " + doneCount(d) + " concluídos" + (d.revisao15 ? ", com revisão de 15 dias" : "") + ".";
+  }
+
+  function ensureCal() {
+    if (CAL.ready) return;
+    const saved = calStored();
+    const t = todayISO();
+    const first = DAYS[0].data, last = DAYS[DAYS.length - 1].data;
+    CAL.mode = saved.mode === "calendar" ? "calendar" : "list";
+    let month = monthOf(t);
+    if (t < first) month = monthOf(first);
+    if (t > last) month = monthOf(last);
+    if (saved.day === t && CAL_MONTHS.includes(saved.month)) month = saved.month;
+    CAL.month = month;
+    CAL.focus = saved.day === t && saved.focus && dayByDate(saved.focus) ? saved.focus : (dayByDate(t) ? t : firstContent(month));
+    CAL.today = t;
+    CAL.ready = true;
+  }
+
+  function calToggleHTML() {
+    return '<div class="cal-toggle" role="group" aria-label="Visualização do cronograma">' +
+      '<button type="button" data-cal-mode="list" aria-pressed="' + (CAL.mode === "list") + '">Lista</button>' +
+      '<button type="button" data-cal-mode="calendar" aria-pressed="' + (CAL.mode === "calendar") + '">Calendário</button></div>';
+  }
+
+  function calGridHTML() {
+    const [y, m] = CAL.month.split("-").map(Number);
+    const first = new Date(y, m - 1, 1);
+    const start = new Date(y, m - 1, 1 - first.getDay());
+    let html = '<div class="cal-dows" aria-hidden="true">' + CAL_DOW.map((x) => "<span>" + x + "</span>").join("") + "</div>";
+    html += '<div class="cal-grid" id="calGrid" aria-labelledby="calTitle">';
+    for (let i = 0; i < 42; i++) {
+      const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const key = iso(dt);
+      if (dt.getMonth() !== m - 1) { html += '<div class="cal-cell cal-empty" aria-hidden="true"></div>'; continue; }
+      const d = dayByDate(key);
+      if (!d) {
+        html += '<div class="cal-cell cal-mute" aria-label="Sem aula"><span class="cal-num">' + dt.getDate() + '</span><span class="cal-sr">Sem aula</span></div>';
+        continue;
+      }
+      const done = isDayDone(d);
+      const partial = !done && doneCount(d) > 0;
+      const pct = d.blocks.length ? Math.round((doneCount(d) / d.blocks.length) * 100) : 0;
+      const rev = !!d.revisao15;
+      const isToday = key === CAL.today;
+      const cls = "cal-cell cal-" + d.kind + (rev ? " cal-has-rev" : "") + (done ? " is-done" : "") +
+        (partial ? " is-partial" : "") + (isToday ? " is-today" : "");
+      html += '<button type="button" class="' + cls + '" data-open="' + key + '" data-cal-date="' + key + '"' +
+        ' tabindex="' + (key === CAL.focus ? "0" : "-1") + '" aria-label="' + esc(calAria(d)) + '"' +
+        (isToday ? ' aria-current="date"' : "") + ">" +
+        '<span class="cal-num">' + dt.getDate() + "</span>" +
+        '<span class="cal-body"><span class="cal-ico">' + calIcon(d) + '</span><span class="cal-load">' + esc(calLoadText(d)) + "</span></span>" +
+        (rev ? '<span class="cal-rev" aria-hidden="true">' + calIc.dot + '<em>REV</em></span>' : "") +
+        '<span class="cal-badge">' + calType(d) + "</span>" +
+        '<span class="cal-meta">' + esc(calMetaText(d)) + "</span>" +
+        '<span class="cal-name">' + esc(d.titulo) + "</span>" +
+        (done ? '<span class="cal-done" aria-hidden="true">' + calIc.check + "</span>" : "") +
+        (partial ? '<span class="cal-partial" style="width:' + pct + '%" aria-hidden="true"></span>' : "") +
+        (isToday ? '<span class="cal-hoje" aria-hidden="true">Hoje</span>' : "") +
+        "</button>";
+    }
+    html += "</div>";
+    return html;
+  }
+
+  function calLegendHTML() {
+    const item = (icon, text) => '<span class="cal-lg">' + icon + "<span>" + text + "</span></span>";
+    return '<div class="cal-legend" aria-label="Legenda do calendário">' +
+      item(calIc.book, "Aula") + item(calIc.play, "Simulado") + item(calIc.target, "Revisão 15 dias") +
+      item(calIc.flag, "Prova") + item(calIc.moon, "Descanso") + item(calIc.circle, "Sem aula") +
+      item(calIc.check, "Concluído") + item(calIc.bar, "Em andamento") + item(calIc.today, "Hoje") + "</div>";
+  }
+
+  function calBodyHTML() {
+    const key = CAL.month;
+    const idx = CAL_MONTHS.indexOf(key);
+    const has = monthDays(key).length > 0;
+    const prev = idx > 0, next = idx < CAL_MONTHS.length - 1;
+    const first = DAYS[0].data, last = DAYS[DAYS.length - 1].data;
+    const outside = CAL.today < first || CAL.today > last;
+    let html = '<div class="cal-head">' +
+      '<button class="icon-btn" type="button" data-cal-prev="1" aria-label="Mês anterior"' + (prev ? "" : ' disabled aria-disabled="true" tabindex="-1"') + ">‹</button>" +
+      '<h2 class="cal-title" id="calTitle" tabindex="-1">' + esc(monthLabel(key)) + "</h2>" +
+      '<button class="icon-btn" type="button" data-cal-next="1" aria-label="Próximo mês"' + (next ? "" : ' disabled aria-disabled="true" tabindex="-1"') + ">›</button></div>" +
+      '<div class="cal-actions"><button class="btn" type="button" data-cal-today="1">Hoje</button>' +
+      '<button class="btn" type="button" data-cal-print="1"' + (has ? "" : ' disabled title="Nenhum dia do plano neste mês."') + ">Imprimir este mês</button></div>";
+    if (outside) html += '<p class="cal-note">O plano cobre 28/11/2026 a 25/01/2027.</p>';
+    if (filter !== "Todas" || String(CAL.listQuery || "").trim()) {
+      html += '<p class="cal-note">O calendário mostra o plano completo. Os filtros continuam na lista.</p>';
+    }
+    if (!has) {
+      html += '<div class="cal-empty"><p>Nenhum dia do plano neste mês.</p><button class="btn" type="button" data-cal-today="1">Voltar para hoje</button></div>';
+    } else {
+      html += calGridHTML();
+      html += calLegendHTML();
+      html += '<p class="cal-help">Toque em um dia para ver a meta completa.</p>';
+    }
+    return html;
+  }
+
+  function bindCalGrid() {
+    const grid = $("#calGrid");
+    if (!grid) return;
+    grid.addEventListener("keydown", (e) => {
+      const btn = e.target.closest("button[data-cal-date]");
+      if (!btn) return;
+      const dates = $$("button[data-cal-date]", grid).map((b) => b.dataset.calDate);
+      const cur = btn.dataset.calDate;
+      const i = dates.indexOf(cur);
+      let target = null;
+      if (e.key === "ArrowRight") target = dates[i + 1];
+      else if (e.key === "ArrowLeft") target = dates[i - 1];
+      else if (e.key === "Home") target = dates[0];
+      else if (e.key === "End") target = dates[dates.length - 1];
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        const step = e.key === "ArrowDown" ? 7 : -7;
+        const dt = new Date(cur + "T00:00:00");
+        dt.setDate(dt.getDate() + step);
+        const want = iso(dt);
+        const pool = e.key === "ArrowDown" ? dates.filter((x) => x >= want) : dates.filter((x) => x <= want).reverse();
+        target = pool[0] || null;
+      } else if (e.key === "PageUp" || e.key === "PageDown") {
+        e.preventDefault();
+        calChangeMonth(e.key === "PageUp" ? -1 : 1);
+        return;
+      } else {
+        return;
+      }
+      if (target) { e.preventDefault(); focusCalDay(target); }
+    });
+  }
+
+  function focusCalDay(isoStr) {
+    const btn = document.querySelector('button[data-cal-date="' + isoStr + '"]');
+    if (!btn) return;
+    $$("button[data-cal-date]").forEach((b) => { b.tabIndex = b === btn ? 0 : -1; });
+    CAL.focus = isoStr;
+    calSave();
+    btn.focus({ preventScroll: true });
+    btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  function refreshCalendar(focusIso) {
+    const wrap = $("#calWrap");
+    if (!wrap) { VIEWS.cronograma(); return; }
+    wrap.innerHTML = calBodyHTML();
+    bindCalGrid();
+    if (focusIso) focusCalDay(focusIso); else { const t = $("#calTitle"); if (t) t.focus(); }
+    updateAgentFab();
+  }
+
+  function calChangeMonth(delta) {
+    const i = CAL_MONTHS.indexOf(CAL.month);
+    const j = Math.max(0, Math.min(CAL_MONTHS.length - 1, i + delta));
+    if (j === i) return;
+    CAL.month = CAL_MONTHS[j];
+    CAL.focus = firstContent(CAL.month);
+    calSave();
+    refreshCalendar(CAL.focus);
+  }
+
+  function calGoToday() {
+    const t = todayISO();
+    const first = DAYS[0].data, last = DAYS[DAYS.length - 1].data;
+    const target = t < first ? first : t > last ? last : t;
+    CAL.month = monthOf(target);
+    CAL.focus = dayByDate(target) ? target : firstContent(CAL.month);
+    calSave();
+    refreshCalendar(CAL.focus);
+  }
+
+  function setCalMode(mode) {
+    if (mode !== "list" && mode !== "calendar") return;
+    if (mode === CAL.mode) return;
+    if (mode === "calendar") {
+      const q = $("#q");
+      CAL.listQuery = q ? q.value : CAL.listQuery;
+      CAL.listScroll = window.scrollY;
+    }
+    CAL.mode = mode;
+    calSave();
+    VIEWS.cronograma();
+    if (mode === "list") {
+      const y = CAL.listScroll;
+      setTimeout(() => window.scrollTo(0, y), 0);
+    } else {
+      window.scrollTo(0, 0);
+    }
+    updateAgentFab();
+  }
+
+  function ensureCalPrint() {
+    let el = document.getElementById("calPrint");
+    if (!el) {
+      el = document.createElement("section");
+      el.id = "calPrint";
+      el.setAttribute("aria-hidden", "true");
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function calPrintGridHTML() {
+    const [y, m] = CAL.month.split("-").map(Number);
+    const first = new Date(y, m - 1, 1);
+    const start = new Date(y, m - 1, 1 - first.getDay());
+    let html = '<div class="cp-dows">' + CAL_DOW.map((x) => "<span>" + x + "</span>").join("") + "</div><div class=\"cp-grid\">";
+    for (let i = 0; i < 42; i++) {
+      const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      if (dt.getMonth() !== m - 1) { html += '<div class="cp-cell cp-empty"></div>'; continue; }
+      const key = iso(dt);
+      const d = dayByDate(key);
+      if (!d) { html += '<div class="cp-cell cp-mute"><b>' + dt.getDate() + "</b></div>"; continue; }
+      html += '<div class="cp-cell"><b>' + dt.getDate() + "</b><span>" + calType(d) + "</span><span>" + esc(calMetaText(d)) + "</span>" +
+        (key === CAL.today ? "<em>Hoje</em>" : "") + (isDayDone(d) ? "<em>Concluído</em>" : "") + "</div>";
+    }
+    html += "</div>";
+    return html;
+  }
+
+  function printCalendar() {
+    if (!monthDays(CAL.month).length) return;
+    const el = ensureCalPrint();
+    el.innerHTML = "<h1>" + esc(monthLabel(CAL.month)) + "</h1>" + calPrintGridHTML() +
+      '<p class="cp-legend">Aula · Simulado · Revisão 15 dias · Prova · Descanso · Sem aula · Concluído · Hoje</p>';
+    document.body.classList.add("print-calendar");
+    const done = () => { document.body.classList.remove("print-calendar"); window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done);
+    setTimeout(() => window.print(), 80);
+  }
+
   VIEWS.cronograma = function () {
+    ensureCal();
+    if (CAL.mode === "calendar") {
+      view.innerHTML = calToggleHTML() + '<div id="calWrap">' + calBodyHTML() + "</div>";
+      bindCalGrid();
+      updateAgentFab();
+      return;
+    }
     const disc = ["Todas"].concat(DISC_LIST);
-    view.innerHTML =
+    view.innerHTML = calToggleHTML() +
       '<div class="field"><label for="q">Buscar disciplina ou assunto</label>' +
       '<input id="q" type="search" placeholder="ex.: tributário, controle de constitucionalidade" autocomplete="off"></div>' +
       '<div class="filters" role="group" aria-label="Filtrar por disciplina">' +
@@ -782,8 +1077,10 @@
       "</div>" +
       '<button class="btn ghost filters-more" type="button" id="filtersMore" aria-label="Mais disciplinas">Mais disciplinas →</button>' +
       '<div id="list"></div>';
-    renderList("");
-    $("#q").addEventListener("input", (e) => renderList(e.target.value));
+    const q = $("#q");
+    if (q) q.value = CAL.listQuery || "";
+    renderList(CAL.listQuery || "");
+    if (q) q.addEventListener("input", (e) => { CAL.listQuery = e.target.value; renderList(e.target.value); });
     const moreBtn = $("#filtersMore");
     if (moreBtn) moreBtn.addEventListener("click", () => {
       const f = $(".filters");
@@ -947,6 +1244,7 @@
   };
 
 const BACKLOG = [
+    { s: "done", w: "Hoje", t: "Cronograma em calendário", d: "Veja o mês inteiro, com a meta de cada dia, navegação por teclado e impressão do mês; a lista continua sendo o padrão." },
     { s: "done", w: "Hoje", t: "Ajustes de tela do estudo", d: "Começar a aula sem rolar, simulado com um relógio e título inteiro, filtros com sinal de rolagem, revisão com distância em dias e nada escondido atrás do botão do Prumo." },
     { s: "done", w: "Hoje", t: "Login e progresso no banco", d: "E-mail e senha, sessão de 30 dias. Progresso, erros, aulas e simulados no Postgres e de volta em qualquer aparelho." },
     { s: "done", w: "Hoje", t: "Aula completa por dia", d: "Leitor com módulos, seções recolhíveis, exemplos, jurisprudência conferida e progresso por seção." },
@@ -1689,8 +1987,14 @@ const BACKLOG = [
 
   /* ---------------- events ---------------- */
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close],[data-lesson],[data-read-section],[data-lesson-jump],[data-q-choice],[data-answer],[data-next-q],[data-retry-wrong],[data-sim-choice],[data-sim-prev],[data-sim-next],[data-sim-jump],[data-sim-finish],[data-conc-open],[data-conc-close],[data-conc-pick]");
+    const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close],[data-lesson],[data-read-section],[data-lesson-jump],[data-q-choice],[data-answer],[data-next-q],[data-retry-wrong],[data-sim-choice],[data-sim-prev],[data-sim-next],[data-sim-jump],[data-sim-finish],[data-conc-open],[data-conc-close],[data-conc-pick],[data-cal-mode],[data-cal-prev],[data-cal-next],[data-cal-today],[data-cal-print]");
     if (!t) return;
+
+    if (t.dataset.calMode) return setCalMode(t.dataset.calMode);
+    if (t.dataset.calPrev) return calChangeMonth(-1);
+    if (t.dataset.calNext) return calChangeMonth(1);
+    if (t.dataset.calToday) return calGoToday();
+    if (t.dataset.calPrint) return printCalendar();
 
     if (t.dataset.lesson) return openLesson(t.dataset.lesson);
     if (t.dataset.readSection) return toggleSection(t.dataset.readSection);
@@ -1773,6 +2077,7 @@ const BACKLOG = [
     $("#sheetBody").innerHTML = "";
     renderChrome();
     if (reopening) { reopening = false; return; }
+    if (viewName === "cronograma" && CAL.mode === "calendar") { refreshCalendar(CAL.focus); return; }
     go(viewName);
   });
 
