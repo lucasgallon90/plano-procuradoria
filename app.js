@@ -2593,7 +2593,9 @@ const BACKLOG = [
   const agentDateLine = (r) => {
     if (r.status === "done") return "No ar desde " + agentShort(r.done_at || r.updated_at);
     const ups = Array.isArray(r.updates) ? r.updates : [];
-    if (ups.length) return "Atualizado em " + agentWhen(ups[ups.length - 1].created_at);
+    if (ups.length > 1 || (ups.length === 1 && ups[0].note !== "Pedido criado")) {
+      return "Atualizado em " + agentWhen(ups[ups.length - 1].created_at);
+    }
     return "Pedido em " + agentShort(r.created_at);
   };
   const agentCard = (r) =>
