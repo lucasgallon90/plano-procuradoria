@@ -14,3 +14,4 @@ webhook-canal-29/11 | 2026-11-29 21:45 BRT | feature: aviso assinado no 201 para
 > **30/11.** Nenhum deploy até 09:00. O `webhook-canal-29/11`, previsto para 08:00, não saiu: faltam `OPENBOT_WEBHOOK_URL` e `OPENBOT_WEBHOOK_SECRET` na Vercel porque o segredo do webhook ainda não foi criado pelo Lucas. Bloqueio é do segredo, não do código (`2a781ae`, 5 testes verdes). Reagendar para o primeiro horário livre depois do segredo; hoje o canal segue respondendo pela checagem de 3 minutos.
 ui-01/12 | 2026-12-01 11:47 BRT | feature: lote de UI da auditoria (Hoje, simulado, filtros, revisão, FAB); webhook do canal segue desligado sem as variáveis | a3ea5b1
 calendario-02/12 | 2026-12-02 08:23 BRT | feature: cronograma em calendário (toggle, grade mensal, folha do dia, impressão do mês) | 111bebf
+calendario-02/12-hotfix | 2026-12-02 08:28 BRT | correção do mesmo lote: carga compacta e meta do calendário sem truncar (2º deploy do dia, hotfix do calendário) | b88dfa2

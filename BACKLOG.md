@@ -83,7 +83,7 @@ Fora da fila até a prova: PWA offline, flashcards e histórico de simulados —
 
 1. **P1 · Visualização Calendário no Cronograma** — Engenheiro — spec do UX; deploy 02/12.
    Leitura mensal do mesmo plano (59 dias, 214 blocos, 8 simulados, 3 revisões), atrás do toggle "Lista | Calendário" persistido no aparelho; lista continua padrão; grade de 6 semanas no domingo; célula compacta no 390 e com meta no 768; tocar abre a folha do dia; impressão do mês; teclado e leitor de tela.
-   Estado (02/12, 08:23 BRT): implementado e testado em 360/390/768 nos dois temas; deploy `bq54ym0k0` (`111bebf`). 20 critérios conferidos; impressão visual e mês vazio não observáveis.
+   Estado (02/12, 08:28 BRT): implementado e testado em 360/390/768 nos dois temas; deploy final `h60bhbs4n` (`b88dfa2`), após hotfix de truncamento nas células (primeiro deploy `bq54ym0k0`/`111bebf`). 20 critérios conferidos; impressão visual e mês vazio não observáveis.
 
 ## Canal direto da Mariana — chat + kanban (pedido do Lucas, 29/11)
 
