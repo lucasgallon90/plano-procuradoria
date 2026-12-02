@@ -6,7 +6,7 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 
 1. **P0 · Simulado de 06/12** — Engenheiro (50 questões novas) e Curador (base legal e gabarito) — pronto até 05/12 20:00. Nada reaproveitado de 29/11; conferência jurídica antes de liberar.
 2. **P0 · Aulas de 07/12 a 13/12 no ar** — Engenheiro — 06/12 06:00 (07/12 e 08/12 até 01/12 06:00). Sem isso, o app abre "em preparação" na segunda-feira.
-3. **P1 · Canal em tempo real** — publicado em 02/12; após o teste sem entrega, o alias foi conferido (`pib6b657i`) e a causa era o runtime congelar o `notify` depois do `res.end`. Correção mínima publicada no deploy `pcord9egu` (`c803db2`, 17:26 BRT): o aviso roda antes do 201. POST real de 20:27Z (`c093dabd-32e9-4b63-87cc-8db357c35112`) voltou 201 em 2,24 s; aguardando o Orquestrador confirmar a entrega. Conta de teste apagada; Mariana com 11 mensagens e 2 pedidos.
+3. **P1 · Canal em tempo real** — fechado em 02/12. Após o teste sem entrega, o alias foi conferido (`pib6b657i`) e a causa era o runtime congelar o `notify` depois do `res.end`. Correção mínima publicada no deploy `pcord9egu` (`c803db2`, 17:26 BRT): o aviso roda antes do 201. POST real de 20:27Z (`c093dabd-32e9-4b63-87cc-8db357c35112`) voltou 201 em 2,24 s e a entrega chegou ao OpenBot às 20:27:29Z, com a rotina concluída às 20:27:54Z. Conta de teste apagada; Mariana com 11 mensagens e 2 pedidos.
 4. **P1 · Dívidas pequenas** — reimport de 28/11 (8 links oficiais), badge e caderno após encerrar o simulado, aviso de simulado aberto sem resposta.
 5. **P1 · Lote de UI de 01/12** — 5 ajustes com spec do UX; entrega antes do simulado de 06/12 (item 10 da fila).
 6. **P2 · QA de regressão** do lote da semana, sem tocar em dados da Mariana.
@@ -84,6 +84,16 @@ Fora da fila até a prova: PWA offline, flashcards e histórico de simulados —
 1. **P1 · Visualização Calendário no Cronograma** — Engenheiro — spec do UX; deploy 02/12.
    Leitura mensal do mesmo plano (59 dias, 214 blocos, 8 simulados, 3 revisões), atrás do toggle "Lista | Calendário" persistido no aparelho; lista continua padrão; grade de 6 semanas no domingo; célula compacta no 390 e com meta no 768; tocar abre a folha do dia; impressão do mês; teclado e leitor de tela.
    Estado (02/12, 08:28 BRT): aprovado pelo QA no deploy final `h60bhbs4n` (`b88dfa2`), lote único de feature com correção de truncamento (inicial `bq54ym0k0`/`111bebf`). Alturas reais 68,9/103,3 px por carga/meta em 2 linhas; larguras 44,1/47/93 conferem.
+
+## Guia de incidência da FUNDATEC (pedido da Mariana, 02/12)
+
+1. **P1 · Guia FUNDATEC, parte 1 (incidência e Top 15)** — Curador — entregue 02/12.
+   Arquivo: `guia-fundatec/GUIA-FUNDATEC.md`, com PDFs em `guia-fundatec/provas/`. Amostra oficial de 2 provas de Procurador (Lajeado e Soledade 2025, 80 questões): 57 dentro das 11 disciplinas, 23 fora do edital. Inclui mapa questão a questão com fonte e a distinção entre peso do edital de Caxias e o que caiu na amostra.
+   Ressalvas: amostra pequena, não é prova de PGM; Tangará/MT só como pista não confirmada; Cerro Grande só tinha gabarito; Venâncio Aires bloqueada por Turnstile. Seções 2 (lei seca) e 3 (jurisprudência) marcadas como rascunho.
+2. **P1 · Guia FUNDATEC, parte 2 (lei seca e jurisprudência)** — Curador — até 15/12.
+   Aceite: artigo por questão, padrão de pegadinha conferido e tese com tribunal/processo/data e link oficial; "não confirmado" onde não houver.
+3. **P1 · Página do guia no app** — UX (spec) e Engenheiro (implementação) — aval do Lucas em 02/12; spec até 04/12, deploy depois do simulado de 06/12.
+   Conteúdo: incidência por disciplina, subtemas, Top 15, lei seca e jurisprudência (a parte 2 entra quando o Curador entregar). Mobile-first, HTML/CSS/JS puro, leitura e impressão; não muda o fluxo Hoje→aula→simulado. A página substitui a entrega por PDF; o cartão da Mariana continua em doing até a página estar no ar.
 
 ## Canal direto da Mariana — chat + kanban (pedido do Lucas, 29/11)
 
