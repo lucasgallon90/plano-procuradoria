@@ -16,3 +16,4 @@ ui-01/12 | 2026-12-01 11:47 BRT | feature: lote de UI da auditoria (Hoje, simula
 calendario-02/12 | 2026-12-02 08:23–08:28 BRT (12:23–12:28 CET) | feature: cronograma em calendário (toggle, grade mensal, folha do dia, impressão do mês); correção de truncamento no mesmo lote (bq54ym0k0/111bebf -> h60bhbs4n/b88dfa2) | b88dfa2
 webhook-canal-02/12 | 2026-12-02 16:57 BRT | feature: aviso imediato do canal publicado (OPENBOT_WEBHOOK_URL/SECRET na Vercel); segundo deploy de feature do dia, autorizado pelo Lucas (desvio consciente) | b88dfa2
 andamento-pedidos-02/12 | 2026-12-02 17:23 BRT | feature: andamento dos pedidos do canal com data/hora (0014, CLI status/log, linha do tempo); terceiro deploy de feature do dia, a pedido do Lucas no chat | 1336f3a
+webhook-canal-02/12-fix | 2026-12-02 17:26 BRT | correção: aviso do canal antes do 201 (runtime da Vercel); alias pib6b657i confirmado | c803db2
