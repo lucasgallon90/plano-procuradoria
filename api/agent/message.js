@@ -41,10 +41,11 @@ export default async function handler(req, res) {
   `;
   if (inserted.length) {
     const row = inserted[0];
-    json(res, 201, { ok: true, message: row });
-    // Resposta já saiu; o aviso é best-effort e nunca altera o 201.
+    // O aviso roda antes do 201: na Vercel o runtime pode congelar a instância
+    // quando a resposta sai, e o fetch depois do res.end não é confiável.
     const occurredAt = new Date(row.created_at || Date.now()).toISOString();
     await notifyAgentMessage({ messageId: row.id, userId: user.user_id, occurredAt }).catch(() => {});
+    json(res, 201, { ok: true, message: row });
     return;
   }
 
