@@ -6,7 +6,7 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 
 1. **P0 · Simulado de 06/12** — Engenheiro (50 questões novas) e Curador (base legal e gabarito) — pronto até 05/12 20:00. Nada reaproveitado de 29/11; conferência jurídica antes de liberar.
 2. **P0 · Aulas de 07/12 a 13/12 no ar** — Engenheiro — 06/12 06:00 (07/12 e 08/12 até 01/12 06:00). Sem isso, o app abre "em preparação" na segunda-feira.
-3. **P1 · Canal em tempo real** — bloqueado no segredo do Lucas, não no código: recurso pronto em `2a781ae`, sem deploy. Até lá, resposta em até 3 minutos pela checagem periódica.
+3. **P1 · Canal em tempo real** — publicado em 02/12 no deploy `fcgact6bk` (`b88dfa2`) com as variáveis na Vercel; 201 confirmado no endpoint real e aviso disparado (invocação 201 em 215 ms, `msg-da454f0a`). O 202 não ficou observável no log de runtime (o projeto não expõe logs de runtime no painel/CLI); falta o Orquestrador confirmar a entrega na rotina. Conta de teste apagada; conversa da Mariana intacta (11 mensagens, 2 pedidos).
 4. **P1 · Dívidas pequenas** — reimport de 28/11 (8 links oficiais), badge e caderno após encerrar o simulado, aviso de simulado aberto sem resposta.
 5. **P1 · Lote de UI de 01/12** — 5 ajustes com spec do UX; entrega antes do simulado de 06/12 (item 10 da fila).
 6. **P2 · QA de regressão** do lote da semana, sem tocar em dados da Mariana.
