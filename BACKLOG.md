@@ -92,8 +92,8 @@ Fora da fila até a prova: PWA offline, flashcards e histórico de simulados —
    Ressalvas: amostra pequena, não é prova de PGM; Tangará/MT só como pista não confirmada; Cerro Grande só tinha gabarito; Venâncio Aires bloqueada por Turnstile. Seções 2 (lei seca) e 3 (jurisprudência) marcadas como rascunho.
 2. **P1 · Guia FUNDATEC, parte 2 (lei seca e jurisprudência)** — Curador — até 15/12.
    Aceite: artigo por questão, padrão de pegadinha conferido e tese com tribunal/processo/data e link oficial; "não confirmado" onde não houver.
-3. **P1 · Página do guia no app** — UX (spec) e Engenheiro (implementação) — aval do Lucas em 02/12; spec até 04/12, deploy depois do simulado de 06/12.
-   Conteúdo: incidência por disciplina, subtemas, Top 15, lei seca e jurisprudência (a parte 2 entra quando o Curador entregar). Mobile-first, HTML/CSS/JS puro, leitura e impressão; não muda o fluxo Hoje→aula→simulado. A página substitui a entrega por PDF; o cartão da Mariana continua em doing até a página estar no ar.
+3. **P1 · Página do guia no app** — UX (`spec-guia-fundatec.md`, 24 critérios) e Engenheiro — publicada em **02/12, 20:26 BRT** (`7osstcv8w`, commit `2146fb7`, a pedido do Lucas no chat; 4º deploy de feature de 02/12 BRT, desvio consciente registrado em `deploy-log.md` e `GUIA-FUNDATEC-02-12-HANDOFF.md`).
+   Conteúdo no ar (parte 1): Top 15, incidência, subtemas e mapa das 80 questões no botão "Guia da FUNDATEC" do Cronograma (`guides/caxias-procuradoria-2027.json` gerado de `guia-fundatec/GUIA-FUNDATEC.md`), sem mudar Hoje→aula→simulado. Seções 4 (lei seca) e 5 (jurisprudência) exibem selo neutro "Rascunho" até 15/12, quando entra a parte 2 do Curador. QA acionado para regressão em produção; cartão da Mariana atualizado com o andamento da parte 1 (segue em `doing` até a entrega da parte 2).
 
 ## Canal direto da Mariana — chat + kanban (pedido do Lucas, 29/11)
 
@@ -113,7 +113,7 @@ Botão flutuante no app, só para conta admin, abrindo uma conversa com o Orques
 
 4. **P1 · Andamento do pedido** — Engenheiro — 02/12.
    Cada pedido ganhou uma linha do tempo com data/hora, status e observação. O Orquestrador registra pelo CLI (`status --note` e `log --note`); a folha mostra do "pedido recebido" ao "no ar".
-   Estado (02/12, 17:23 BRT): aprovado pelo QA no deploy `pib6b657i` (`1336f3a`); migração 0014 aplicada; CLI e folha testados em 390/768 nos dois temas; backfill dos 2 pedidos atuais (4 atualizações). Observação do QA: cartão com só o evento de criação mostrava "Atualizado em"; corrigido no main (`51790e8`), entra no próximo deploy.
+   Estado (02/12, 17:23 BRT): aprovado pelo QA no deploy `pib6b657i` (`1336f3a`); migração 0014 aplicada; CLI e folha testados em 390/768 nos dois temas; backfill dos 2 pedidos atuais (4 atualizações). Observação do QA: cartão com só o evento de criação mostrava "Atualizado em"; corrigido em `51790e8` e publicado no deploy `7osstcv8w` (`2146fb7`).
 
 
 ## Multi-concurso — 29/11 a 12/12
