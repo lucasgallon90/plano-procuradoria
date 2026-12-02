@@ -41,6 +41,8 @@
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>',
     mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
     print: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>',
+    book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 1-2-2z"/><path d="M13 3h5a2 2 0 0 1 2 2v16h-7"/></svg>',
+    info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>',
   };
 
   /* ---------------- state ---------------- */
@@ -224,7 +226,16 @@
   const sheet = $("#sheet");
 
   function setTitle(t, s) {
-    $("#viewTitle").textContent = t;
+    let el = $("#viewTitle");
+    const wantTag = viewName === "guia" ? "P" : "H1";
+    if (el && el.tagName !== wantTag) {
+      const rep = document.createElement(wantTag.toLowerCase());
+      rep.id = "viewTitle";
+      if (wantTag === "P") rep.className = "topbar-h1";
+      el.replaceWith(rep);
+      el = rep;
+    }
+    if (el) el.textContent = t;
     $("#viewSub").textContent = s;
   }
   function renderChrome() {
@@ -241,6 +252,7 @@
   const NAV = {
     hoje: ["Hoje", "Seu plano do dia"],
     cronograma: ["Cronograma", "28/11 a 25/01 · 59 dias"],
+    guia: ["Guia da FUNDATEC", "Procurador · Caxias do Sul/RS"],
     revisao: ["Revisão 15 dias", "O que você viu, para não esquecer"],
     erros: ["Caderno de erros", "Seus tropeços viram revisão"],
     progresso: ["Desempenho", "Onde você está"],
@@ -251,8 +263,9 @@
 
   function go(name) {
     viewName = name;
+    const activeNav = name === "guia" ? "cronograma" : name;
     $$(".nav-item").forEach((b) => {
-      const on = b.dataset.view === name;
+      const on = b.dataset.view === activeNav;
       b.classList.toggle("is-active", on);
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
@@ -1060,16 +1073,25 @@
     setTimeout(() => window.print(), 80);
   }
 
+  function cronHeadHTML() {
+    return '<div class="cron-head">' + calToggleHTML() +
+      (hasGuide()
+        ? '<button class="btn guide-entry-btn" type="button" data-guide-open="1" aria-label="Abrir Guia da FUNDATEC">' +
+          ICON.book + '<span class="guide-lbl-short">Guia FUNDATEC</span><span class="guide-lbl-long">Guia da FUNDATEC</span></button>'
+        : "") +
+      "</div>";
+  }
+
   VIEWS.cronograma = function () {
     ensureCal();
     if (CAL.mode === "calendar") {
-      view.innerHTML = calToggleHTML() + '<div id="calWrap">' + calBodyHTML() + "</div>";
+      view.innerHTML = cronHeadHTML() + '<div id="calWrap">' + calBodyHTML() + "</div>";
       bindCalGrid();
       updateAgentFab();
       return;
     }
     const disc = ["Todas"].concat(DISC_LIST);
-    view.innerHTML = calToggleHTML() +
+    view.innerHTML = cronHeadHTML() +
       '<div class="field"><label for="q">Buscar disciplina ou assunto</label>' +
       '<input id="q" type="search" placeholder="ex.: tributário, controle de constitucionalidade" autocomplete="off"></div>' +
       '<div class="filters" role="group" aria-label="Filtrar por disciplina">' +
@@ -1107,6 +1129,510 @@
       html += dayCard(d, { chev: true });
     });
     $("#list").innerHTML = html || '<p class="muted">Nada encontrado com esse filtro.</p>';
+  }
+
+  /* ---------------- guia da FUNDATEC ---------------- */
+  const GUIDE_SLUGS = new Set([CAXIAS]);
+  const GUIDE_CACHE = {};
+  const GUIDE_UI = { q: "", disc: "Todas", returnMode: "list", calScroll: 0, timer: null };
+  const hasGuide = () => GUIDE_SLUGS.has(CONC.active || CAXIAS);
+  const normText = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const isGuideDesktop = () => window.matchMedia && window.matchMedia("(min-width: 768px)").matches;
+
+  function openGuide() {
+    if (viewName === "cronograma") {
+      GUIDE_UI.returnMode = CAL.mode;
+      if (CAL.mode === "list") {
+        const q = $("#q");
+        if (q) CAL.listQuery = q.value;
+        CAL.listScroll = window.scrollY;
+      } else {
+        GUIDE_UI.calScroll = window.scrollY;
+      }
+    }
+    go("guia");
+  }
+
+  function backToCronograma() {
+    const mode = GUIDE_UI.returnMode || CAL.mode;
+    const scrollPos = mode === "calendar" ? GUIDE_UI.calScroll : CAL.listScroll;
+    CAL.mode = mode;
+    calSave();
+    go("cronograma");
+    setTimeout(() => window.scrollTo(0, scrollPos || 0), 0);
+  }
+
+  function guideProvaBadge(uso) {
+    const u = normText(uso);
+    if (u.indexOf("amostra oficial") >= 0) return "Amostra oficial";
+    if (u.indexOf("excluida") >= 0) return "Excluída";
+    if (u.indexOf("incidencia") >= 0 || u.indexOf("secundario") >= 0) return "Secundária";
+    if (u.indexOf("nao baixada") >= 0) return "Não baixada";
+    return uso;
+  }
+
+  function guideEmptySection(msg, showClear) {
+    return '<div class="g-empty-sec"><p>' + esc(msg) + "</p>" +
+      (showClear ? '<button class="btn g-clear-btn" type="button" data-guide-clear="1">Limpar filtros</button>' : "") + "</div>";
+  }
+
+  function guideEmptyForFilter(isFiltered) {
+    return guideEmptySection("Nenhum item para este filtro nesta seção.", isFiltered);
+  }
+
+  function guideFilterMatch(data) {
+    const term = normText(GUIDE_UI.q.trim());
+    const sel = GUIDE_UI.disc;
+    const selNorm = sel === "Todas" ? "" : normText(sel);
+    const matchDisc = (d) => !selNorm || normText(d) === selNorm;
+    const matchText = (...parts) => !term || normText(parts.join(" ")).indexOf(term) >= 0;
+
+    const top15 = data.top15.filter((x) => matchDisc(x.disciplina) && matchText(x.disciplina, x.assunto, x.artigos, x.sumulaTema || "Sem tese confirmada", x.fonte));
+    const disciplinas = data.disciplinas.filter((x) => matchDisc(x.disciplina) && matchText(x.disciplina, x.questoes, x.amostraPct, x.pesoEdital));
+    const subtemas = data.subtemas.filter((x) => matchDisc(x.disciplina) && matchText(x.disciplina, x.subtema, x.fonte));
+    const leiSeca = data.leiSeca.itens.filter((x) => matchDisc(x.disciplina) && matchText(x.disciplina, x.disciplinaCurta, x.artigos, x.fonte));
+    const jurForDisc = selNorm
+      ? data.jurisprudencia.itens.filter((x) => (x.disciplinas || []).some((d) => normText(d) === selNorm))
+      : data.jurisprudencia.itens;
+    const jurisprudencia = jurForDisc.filter((x) => matchText(x.sumulaTema, x.resumo, x.fonte, (x.disciplinas || []).join(" ")));
+    const mapa = data.mapa.filter((x) => matchDisc(x.disciplina) && matchText(x.prova, "Q" + x.q, x.disciplina, x.subtema));
+    const provas = data.provas.filter((x) => matchText(x.prova, x.cargo, x.uso, x.fonteLabel));
+    const foraMatch = (!selNorm || selNorm === normText("Fora do edital")) && matchText("Fora do edital", data.foraEdital.texto, "Lajeado Q11-Q15 Q21-Q22 Q25 Soledade Q14-Q18 Q21-Q30");
+    const tangaraMatch = (!selNorm || normText(data.tangara.texto).indexOf(selNorm.replace(/^direito\s+/, "")) >= 0) && matchText(data.tangara.titulo, data.tangara.texto, "Não confirmado");
+    const fontes = data.fontes.filter((x) => matchText(x.label, x.url));
+    const ficouDeFora = data.ficouDeFora.filter((x) => matchText(x.titulo, x.texto));
+
+    return {
+      isFiltered: !!(term || selNorm),
+      term, sel, selNorm,
+      top15, disciplinas, subtemas, leiSeca, jurForDisc, jurisprudencia, mapa, provas, foraMatch, tangaraMatch, fontes, ficouDeFora,
+    };
+  }
+
+  function guideTop15HTML(rows, desktop, isFiltered) {
+    if (!rows.length) return guideEmptyForFilter(isFiltered);
+    if (desktop) {
+      return '<div class="g-table-wrap"><table class="g-table g-table-top15">' +
+        '<caption>Top 15 assuntos de maior retorno</caption>' +
+        '<thead><tr><th scope="col" class="col-prio">Prioridade</th><th scope="col" class="col-assunto">Assunto</th><th scope="col" class="col-art">Artigos para ler</th><th scope="col" class="col-sum">Súmula/Tema</th></tr></thead><tbody>' +
+        rows.map((r) =>
+          "<tr>" +
+          '<th scope="row"><span class="g-rank">#' + r.rank + '</span> <span class="g-t-disc">' + esc(r.disciplina) + "</span></th>" +
+          "<td><strong>" + esc(r.assunto) + '</strong><span class="g-subline">Fonte: ' + esc(r.fonte) + "</span></td>" +
+          "<td>" + esc(r.artigos) + "</td>" +
+          "<td>" + (r.sumulaTema ? '<span class="g-badge">' + esc(r.sumulaTema) + "</span>" : '<span class="g-muted-lbl">Sem tese confirmada</span>') + "</td>" +
+          "</tr>"
+        ).join("") + "</tbody></table></div>";
+    }
+    return '<div class="g-cards">' + rows.map((r) =>
+      '<article class="g-card">' +
+      '<div class="g-card-top"><span class="g-rank-circle">#' + r.rank + '</span><span class="g-disc-kicker">' + esc(r.disciplina) + "</span></div>" +
+      '<h3 class="g-card-title">' + esc(r.assunto) + "</h3>" +
+      '<dl class="g-dl">' +
+      "<div><dt>Artigos</dt><dd>" + esc(r.artigos) + "</dd></div>" +
+      "<div><dt>Súmula/Tema</dt><dd>" + (r.sumulaTema ? '<span class="g-badge">' + esc(r.sumulaTema) + "</span>" : '<span class="g-muted-lbl">Sem tese confirmada</span>') + "</dd></div>" +
+      "<div><dt>Fonte</dt><dd>" + esc(r.fonte) + "</dd></div>" +
+      "</dl></article>"
+    ).join("") + "</div>";
+  }
+
+  function guideIncidenciaHTML(data, rows, desktop, isFiltered) {
+    if (!rows.length) return guideEmptyForFilter(isFiltered);
+    const notes = (data.leituraNotas || []).map((n) => '<p class="g-note-p">' + esc(n) + "</p>").join("");
+    const totalLine = '<p class="g-total-line"><strong>Total:</strong> ' + data.disciplinasTotal.questoes + " questões (" +
+      data.resumo.dentroEdital + " dentro do edital · " + data.resumo.foraEdital + " fora do edital) · " + esc(data.disciplinasTotal.amostraPct) + "</p>";
+    if (desktop) {
+      return '<div class="g-table-wrap"><table class="g-table g-table-inc">' +
+        '<caption>Incidência por disciplina na amostra oficial e peso no edital de Caxias</caption>' +
+        '<thead><tr><th scope="col" class="col-disc">Disciplina</th><th scope="col" class="col-q">Questões</th><th scope="col" class="col-pct">% da amostra</th><th scope="col" class="col-peso">Peso no edital</th></tr></thead><tbody>' +
+        rows.map((r) => {
+          const pesoCell = r.foraEdital ? '<span class="g-muted-lbl">Sem peso</span>' : esc(r.pesoEdital);
+          const discCell = r.foraEdital ? '<span class="g-badge g-badge-neutral">Fora do edital</span>' : esc(r.disciplina);
+          return "<tr><th scope=\"row\">" + discCell + "</th><td>" + r.questoes + "</td><td>" + esc(r.amostraPct) + "</td><td>" + pesoCell + "</td></tr>";
+        }).join("") +
+        (!isFiltered ? '<tr class="g-total-row"><th scope="row">Total</th><td>' + data.disciplinasTotal.questoes + "</td><td>" + esc(data.disciplinasTotal.amostraPct) + "</td><td>" + esc(data.disciplinasTotal.pesoEdital) + "</td></tr>" : "") +
+        "</tbody></table></div>" + (!isFiltered ? totalLine + notes : "");
+    }
+    return '<div class="g-cards">' + rows.map((r) => {
+      const pesoVal = parseInt(String(r.pesoEdital || "0"), 10) || 0;
+      const barW = Math.min(100, Math.round((pesoVal / 25) * 100));
+      return '<article class="g-card">' +
+        '<div class="g-card-top">' +
+        (r.foraEdital ? '<span class="g-badge g-badge-neutral">Fora do edital</span>' : '<h3 class="g-card-disc">' + esc(r.disciplina) + "</h3>") +
+        "</div>" +
+        '<dl class="g-dl g-dl-inline">' +
+        "<div><dt>Questões</dt><dd>" + r.questoes + " " + (r.questoes === 1 ? "questão" : "questões") + "</dd></div>" +
+        "<div><dt>% da amostra</dt><dd>" + esc(r.amostraPct) + "</dd></div>" +
+        (r.foraEdital
+          ? '<div><dt>Peso no edital</dt><dd><span class="g-muted-lbl">Sem peso no edital de Caxias</span></dd></div>'
+          : '<div><dt>Peso no edital</dt><dd class="g-peso-dd"><span>' + esc(r.pesoEdital) + '</span><span class="g-peso-bar" aria-hidden="true"><i style="width:' + barW + '%"></i></span></dd></div>') +
+        "</dl></article>";
+    }).join("") + "</div>" + (!isFiltered ? totalLine + notes : "");
+  }
+
+  function guideSubtemasHTML(rows, desktop, isFiltered) {
+    if (!rows.length) return guideEmptyForFilter(isFiltered);
+    if (desktop) {
+      return '<div class="g-table-wrap"><table class="g-table g-table-sub">' +
+        '<caption>Subtemas mais cobrados por disciplina</caption>' +
+        '<thead><tr><th scope="col">Disciplina</th><th scope="col">Subtema</th><th scope="col">Questões</th><th scope="col">Fonte</th></tr></thead><tbody>' +
+        rows.map((r) =>
+          "<tr><th scope=\"row\">" + esc(r.disciplina) + "</th><td>" + esc(r.subtema) + "</td><td>" + r.questoes + "</td><td>" + esc(r.fonte) + "</td></tr>"
+        ).join("") + "</tbody></table></div>";
+    }
+    const groups = new Map();
+    rows.forEach((r) => {
+      if (!groups.has(r.disciplina)) groups.set(r.disciplina, []);
+      groups.get(r.disciplina).push(r);
+    });
+    let html = "";
+    groups.forEach((items, disc) => {
+      html += '<div class="g-group"><h3>' + esc(disc) + " · " + items.length + (items.length === 1 ? " subtema" : " subtemas") + "</h3>" +
+        '<div class="g-cards">' + items.map((r) =>
+          '<article class="g-card">' +
+          '<div class="g-card-head"><strong>' + esc(r.subtema) + '</strong><span class="g-badge">' + r.questoes + (r.questoes === 1 ? " questão" : " questões") + "</span></div>" +
+          '<p class="g-card-src"><span class="g-lbl">Fonte:</span> ' + esc(r.fonte) + "</p></article>"
+        ).join("") + "</div></div>";
+    });
+    return html;
+  }
+
+  function guideLeiSecaHTML(data, rows, desktop, isFiltered) {
+    const intro = '<p class="g-draft-note">A versão completa, com artigo por questão e padrão de pegadinha, chega até ' + esc(data.parte2Prazo) + ".</p>";
+    if (!rows.length) return intro + guideEmptyForFilter(isFiltered);
+    const body = desktop
+      ? '<div class="g-table-wrap"><table class="g-table g-table-ls">' +
+        '<caption>Lei seca citada na amostra (em elaboração)</caption>' +
+        '<thead><tr><th scope="col">Disciplina</th><th scope="col">Leis e artigos para ler</th><th scope="col">Fonte na amostra</th></tr></thead><tbody>' +
+        rows.map((r) =>
+          '<tr><th scope="row">' + esc(r.disciplina) + "</th><td>" + esc(r.artigos) + "</td><td>" + esc(r.fonte) + "</td></tr>"
+        ).join("") + "</tbody></table></div>"
+      : '<div class="g-cards">' + rows.map((r) =>
+          '<article class="g-card"><h3 class="g-card-disc">' + esc(r.disciplina) + "</h3>" +
+          '<dl class="g-dl"><div><dt>Artigos</dt><dd>' + esc(r.artigos) + "</dd></div>" +
+          "<div><dt>Fonte</dt><dd>" + esc(r.fonte) + "</dd></div></dl></article>"
+        ).join("") + "</div>";
+    const traps = !isFiltered && data.leiSeca.pegadinhas
+      ? '<div class="g-neutral-box"><p>' + esc(data.leiSeca.pegadinhas) + "</p></div>"
+      : "";
+    return intro + body + traps;
+  }
+
+  function guideJurisHTML(data, f, desktop) {
+    const intro = '<p class="g-draft-note">A versão completa, com artigo por questão e padrão de pegadinha, chega até ' + esc(data.parte2Prazo) + ".</p>";
+    if (f.sel !== "Todas" && !f.jurForDisc.length) {
+      return intro + guideEmptySection("Nenhuma tese confirmada para " + f.sel + " ainda. A varredura final chega até " + data.parte2Prazo + ".", f.isFiltered);
+    }
+    if (!f.jurisprudencia.length) return intro + guideEmptyForFilter(f.isFiltered);
+    if (desktop) {
+      return intro + '<div class="g-table-wrap"><table class="g-table g-table-jur">' +
+        '<caption>Jurisprudência identificada na amostra (em elaboração)</caption>' +
+        '<thead><tr><th scope="col">Súmula/Tema</th><th scope="col">Resumo de uma linha</th><th scope="col">Fonte na amostra</th></tr></thead><tbody>' +
+        f.jurisprudencia.map((r) =>
+          '<tr><th scope="row"><span class="g-badge">' + esc(r.sumulaTema) + "</span></th><td>" + esc(r.resumo) + "</td><td>" + esc(r.fonte) + "</td></tr>"
+        ).join("") + "</tbody></table></div>";
+    }
+    return intro + '<div class="g-cards">' + f.jurisprudencia.map((r) =>
+      '<article class="g-card">' +
+      '<div class="g-card-top"><span class="g-badge">' + esc(r.sumulaTema) + "</span></div>" +
+      '<p class="g-card-resumo">' + esc(r.resumo) + "</p>" +
+      '<p class="g-card-src"><span class="g-lbl">Fonte:</span> ' + esc(r.fonte) + "</p></article>"
+    ).join("") + "</div>";
+  }
+
+  function guideMapaHTML(rows, desktop, isFiltered) {
+    if (!rows.length) return guideEmptyForFilter(isFiltered);
+    if (desktop) {
+      return '<div class="g-table-wrap"><table class="g-table g-table-mapa">' +
+        '<caption>Mapa questão a questão das provas oficiais</caption>' +
+        '<thead><tr><th scope="col">Prova</th><th scope="col">Q</th><th scope="col">Disciplina</th><th scope="col">Subtema</th></tr></thead><tbody>' +
+        rows.map((r) =>
+          "<tr><th scope=\"row\">" + esc(r.prova) + "</th><td>Q" + r.q + "</td><td>" + esc(r.disciplina) + "</td><td>" + esc(r.subtema) + "</td></tr>"
+        ).join("") + "</tbody></table></div>";
+    }
+    const byProva = new Map();
+    rows.forEach((r) => {
+      if (!byProva.has(r.prova)) byProva.set(r.prova, []);
+      byProva.get(r.prova).push(r);
+    });
+    let groupsHtml = "";
+    byProva.forEach((items, prova) => {
+      groupsHtml += '<div class="g-mapa-group"><h3>' + esc(prova) + " · " + items.length + (items.length === 1 ? " questão" : " questões") + "</h3>" +
+        '<ul class="g-mapa-list">' + items.map((r) =>
+          '<li class="g-mapa-row"><span class="g-q-badge">Q' + r.q + '</span><span class="g-mapa-info"><span class="g-mapa-disc">' + esc(r.disciplina) + '</span><span class="g-mapa-sub">' + esc(r.subtema) + "</span></span></li>"
+        ).join("") + "</ul></div>";
+    });
+    return '<details class="g-mapa-details"' + (isFiltered ? " open" : "") + ">" +
+      "<summary>Mapa questão a questão · " + rows.length + (rows.length === 1 ? " questão" : " questões") + "</summary>" +
+      '<div class="g-mapa-body">' + groupsHtml + "</div></details>";
+  }
+
+  function guideProvasHTML(data, f, desktop) {
+    const any = f.provas.length || f.foraMatch || f.tangaraMatch || f.fontes.length || f.ficouDeFora.length;
+    if (!any) return guideEmptyForFilter(f.isFiltered);
+    let html = "";
+    if (f.provas.length) {
+      if (desktop) {
+        html += '<div class="g-table-wrap"><table class="g-table g-table-provas">' +
+          '<caption>Provas analisadas e critérios de inclusão</caption>' +
+          '<thead><tr><th scope="col">Prova</th><th scope="col">Cargo</th><th scope="col">Questões</th><th scope="col">Uso</th><th scope="col">Fonte</th></tr></thead><tbody>' +
+          f.provas.map((p) => {
+            const badge = guideProvaBadge(p.uso);
+            const acc = p.fonteLabel + " de " + p.prova + " — Abre em nova aba";
+            return "<tr><th scope=\"row\">" + esc(p.prova) + "</th><td>" + esc(p.cargo) + "</td><td>" + p.questoes + "</td><td>" +
+              '<span class="g-badge g-badge-neutral">' + esc(badge) + "</span>" +
+              (p.uso !== badge ? '<span class="g-subline">' + esc(p.uso) + "</span>" : "") +
+              "</td><td>" + (p.fonteUrl ? '<a class="g-ext-link" href="' + esc(p.fonteUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(acc) + '">' + esc(p.fonteLabel) + "</a>" : esc(p.fonteLabel)) + "</td></tr>";
+          }).join("") + "</tbody></table></div>";
+      } else {
+        html += '<div class="g-cards">' + f.provas.map((p) => {
+          const badge = guideProvaBadge(p.uso);
+          const acc = p.fonteLabel + " de " + p.prova + " — Abre em nova aba";
+          return '<article class="g-card">' +
+            '<div class="g-card-head"><h3>' + esc(p.prova) + '</h3><span class="g-badge g-badge-neutral">' + esc(badge) + "</span></div>" +
+            '<p class="g-card-src">' + esc(p.cargo) + " · " + p.questoes + (p.questoes === 1 ? " questão" : " questões") + "</p>" +
+            (p.uso !== badge ? '<p class="g-card-src">' + esc(p.uso) + "</p>" : "") +
+            (p.fonteUrl ? '<a class="btn ghost g-ext-btn" href="' + esc(p.fonteUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(acc) + '">' + esc(p.fonteLabel) + "</a>" : "") +
+            "</article>";
+        }).join("") + "</div>";
+      }
+    }
+    if (f.foraMatch) {
+      html += '<div class="g-neutral-box"><h3>Fora do edital</h3>' +
+        '<p><strong>23 questões · Lajeado Q11-Q15, Q21-Q22, Q25; Soledade Q14-Q18, Q21-Q30.</strong></p>' +
+        "<p>" + esc(data.foraEdital.texto) + "</p></div>";
+    }
+    if (f.tangaraMatch) {
+      html += '<div class="g-neutral-box"><div class="g-card-head"><h3>' + esc(data.tangara.titulo) + '</h3><span class="g-badge g-badge-neutral">' + esc(data.tangara.badge) + "</span></div>" +
+        '<p><strong>Levantamento secundário; não entra na contagem oficial.</strong></p>' +
+        "<p>" + esc(data.tangara.texto) + "</p></div>";
+    }
+    if (f.ficouDeFora.length) {
+      html += '<div class="g-neutral-box"><h3>O que ficou de fora</h3><ul class="g-plain-list">' +
+        f.ficouDeFora.map((x) => "<li>" + (x.titulo ? "<strong>" + esc(x.titulo) + ":</strong> " : "") + esc(x.texto) + "</li>").join("") +
+        "</ul></div>";
+    }
+    if (f.fontes.length) {
+      html += '<div class="g-sources"><h3>Fontes oficiais e referências</h3><ul class="g-source-list">' +
+        f.fontes.map((x) =>
+          '<li><a class="g-ext-link" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(x.label + " — Abre em nova aba") + '">' +
+          '<span class="g-src-lbl">' + esc(x.label) + '</span><span class="g-src-url">' + esc(x.url) + "</span></a></li>"
+        ).join("") + "</ul></div>";
+    }
+    return html;
+  }
+
+  function renderGuideSections(data) {
+    const container = $("#guiaSections");
+    if (!container) return;
+    const f = guideFilterMatch(data);
+    const desktop = isGuideDesktop();
+    const editalTotal = data.disciplinas.filter((d) => !d.foraEdital).length;
+    const editalShown = f.disciplinas.filter((d) => !d.foraEdital).length;
+
+    const counter = $("#guiaCounter");
+    if (counter) {
+      counter.textContent = "Mostrando " + f.top15.length + " de " + data.top15.length + " assuntos · " +
+        editalShown + " de " + editalTotal + " disciplinas" + (f.sel === "Fora do edital" ? " (Fora do edital)" : "");
+    }
+    const clearBtn = $("#guiaClear");
+    if (clearBtn) clearBtn.hidden = !f.isFiltered;
+    const pNote = $("#guidePrintNote");
+    if (pNote) pNote.hidden = !f.isFiltered;
+
+    container.innerHTML =
+      '<section class="g-sec" id="sec-top15">' +
+      '<h2 id="guia-top15" tabindex="-1">1. Top 15 assuntos</h2>' +
+      (data.top15Nota ? '<p class="g-sec-sub">' + esc(data.top15Nota) + "</p>" : "") +
+      guideTop15HTML(f.top15, desktop, f.isFiltered) + "</section>" +
+
+      '<section class="g-sec" id="sec-incidencia">' +
+      '<h2 id="guia-incidencia" tabindex="-1">2. Incidência por disciplina</h2>' +
+      guideIncidenciaHTML(data, f.disciplinas, desktop, f.isFiltered) + "</section>" +
+
+      '<section class="g-sec" id="sec-subtemas">' +
+      '<h2 id="guia-subtemas" tabindex="-1">3. Subtemas mais cobrados</h2>' +
+      guideSubtemasHTML(f.subtemas, desktop, f.isFiltered) + "</section>" +
+
+      '<section class="g-sec" id="sec-leiseca">' +
+      '<div class="g-sec-head"><h2 id="guia-leiseca" tabindex="-1">4. Lei seca</h2><span class="g-badge g-badge-neutral">Rascunho</span></div>' +
+      guideLeiSecaHTML(data, f.leiSeca, desktop, f.isFiltered) + "</section>" +
+
+      '<section class="g-sec" id="sec-jurisprudencia">' +
+      '<div class="g-sec-head"><h2 id="guia-jurisprudencia" tabindex="-1">5. Jurisprudência</h2><span class="g-badge g-badge-neutral">Rascunho</span></div>' +
+      guideJurisHTML(data, f, desktop) + "</section>" +
+
+      '<section class="g-sec" id="sec-mapa">' +
+      '<h2 id="guia-mapa" tabindex="-1">6. Mapa questão a questão</h2>' +
+      guideMapaHTML(f.mapa, desktop, f.isFiltered) + "</section>" +
+
+      '<section class="g-sec" id="sec-provas">' +
+      '<h2 id="guia-provas" tabindex="-1">7. Provas usadas, fora do edital e fontes</h2>' +
+      guideProvasHTML(data, f, desktop) + "</section>";
+  }
+
+  function renderGuidePage(data) {
+    const discOpts = ["Todas"].concat(data.disciplinas.map((d) => d.disciplina));
+    view.innerHTML =
+      '<div class="g-page">' +
+      '<a class="g-skip" href="#guiaBody">Pular para o conteúdo</a>' +
+      '<div class="g-top-bar"><button class="btn ghost g-back" type="button" data-guide-back="1">← Cronograma</button></div>' +
+      '<div class="card hero g-hero">' +
+      '<p class="kicker">' + esc(data.kicker) + "</p>" +
+      '<h1 id="guiaH1">Guia de estudo prioritário — FUNDATEC</h1>' +
+      '<p class="goals">' + data.resumo.provasOficiais + " provas de Procurador · " + data.resumo.questoes + " questões (" +
+      data.resumo.dentroEdital + " dentro e " + data.resumo.foraEdital + " fora do edital) · atualizado em " + esc(data.atualizadoEm) + "</p>" +
+      '<div class="btn-row">' +
+      '<a class="btn primary g-hero-btn" href="#guia-top15" data-guide-jump="guia-top15">Ir para o Top 15</a>' +
+      '<button class="btn g-hero-btn" type="button" data-guide-print="1">' + ICON.print + " Imprimir guia</button>" +
+      "</div>" +
+      '<p class="g-print-note" id="guidePrintNote" hidden>A impressão sai completa.</p>' +
+      "</div>" +
+
+      '<div class="g-status-strip" role="status">' +
+      '<span class="g-badge g-badge-neutral">Em elaboração</span>' +
+      '<span class="g-status-txt">Parte 1 concluída · Parte 2 até ' + esc(data.parte2Prazo) + " · Lei seca e jurisprudência em elaboração.</span>" +
+      '<span class="g-status-date">Atualizado em ' + esc(data.atualizadoEm) + "</span>" +
+      "</div>" +
+
+      '<div class="g-sample-warn">' +
+      '<span class="g-warn-ico">' + ICON.info + "</span>" +
+      "<div><strong>Amostra pequena:</strong> 2 provas de Procurador (Lajeado/RS 2025 e Soledade/RS 2025), 80 questões. Não são provas de PGM: 23 questões (28,8%) ficaram fora das 11 disciplinas do edital. A incidência é indicativa, não uma previsão da prova de Caxias.</div>" +
+      "</div>" +
+
+      '<div class="card g-how">' +
+      "<h2>Como usar</h2>" +
+      "<ul><li>Peso no edital decide quanto tempo estudar.</li><li>A amostra ajuda a escolher subtemas; não somar as duas porcentagens.</li></ul>" +
+      "</div>" +
+
+      '<nav class="g-toc" aria-label="Nesta página">' +
+      '<a class="btn ghost g-toc-link" href="#guia-top15" data-guide-jump="guia-top15">Top 15</a>' +
+      '<a class="btn ghost g-toc-link" href="#guia-incidencia" data-guide-jump="guia-incidencia">Incidência</a>' +
+      '<a class="btn ghost g-toc-link" href="#guia-subtemas" data-guide-jump="guia-subtemas">Subtemas</a>' +
+      '<a class="btn ghost g-toc-link" href="#guia-leiseca" data-guide-jump="guia-leiseca">Lei seca</a>' +
+      '<a class="btn ghost g-toc-link" href="#guia-jurisprudencia" data-guide-jump="guia-jurisprudencia">Jurisprudência</a>' +
+      '<a class="btn ghost g-toc-link" href="#guia-mapa" data-guide-jump="guia-mapa">Mapa</a>' +
+      '<a class="btn ghost g-toc-link" href="#guia-provas" data-guide-jump="guia-provas">Provas e fontes</a>' +
+      "</nav>" +
+
+      '<div id="guiaBody" tabindex="-1">' +
+      '<div class="g-filter-bar">' +
+      '<div class="field g-filter-q"><label for="guiaSearch">Buscar disciplina ou assunto</label>' +
+      '<input id="guiaSearch" type="search" placeholder="ex.: improbidade, crase, licitação" autocomplete="off"></div>' +
+      '<div class="field g-filter-d"><label for="guiaDisc">Disciplina</label>' +
+      '<select id="guiaDisc">' + discOpts.map((x) => '<option value="' + esc(x) + '">' + esc(x) + "</option>").join("") + "</select></div>" +
+      '<button class="btn ghost g-clear-btn" type="button" id="guiaClear" data-guide-clear="1" hidden>Limpar filtros</button>' +
+      "</div>" +
+      '<p class="g-counter" id="guiaCounter" aria-live="polite"></p>' +
+      '<div id="guiaSections"></div>' +
+      "</div></div>";
+
+    const qEl = $("#guiaSearch");
+    const dEl = $("#guiaDisc");
+    if (qEl) {
+      qEl.value = GUIDE_UI.q;
+      qEl.addEventListener("input", (e) => {
+        GUIDE_UI.q = e.target.value;
+        if (GUIDE_UI.timer) clearTimeout(GUIDE_UI.timer);
+        GUIDE_UI.timer = setTimeout(() => renderGuideSections(data), 150);
+      });
+    }
+    if (dEl) {
+      dEl.value = GUIDE_UI.disc;
+      dEl.addEventListener("change", (e) => {
+        GUIDE_UI.disc = e.target.value;
+        renderGuideSections(data);
+      });
+    }
+    renderGuideSections(data);
+    updateAgentFab();
+  }
+
+  function ensureGuidePrint() {
+    let el = document.getElementById("guidePrint");
+    if (!el) {
+      el = document.createElement("section");
+      el.id = "guidePrint";
+      el.setAttribute("aria-hidden", "true");
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function printGuide() {
+    const slug = CONC.active || CAXIAS;
+    const data = GUIDE_CACHE[slug];
+    if (!data) return;
+    const pNote = $("#guidePrintNote");
+    if (pNote) pNote.hidden = !(GUIDE_UI.q.trim() || GUIDE_UI.disc !== "Todas");
+    const el = ensureGuidePrint();
+    const un = { isFiltered: false, sel: "Todas", selNorm: "", jurForDisc: data.jurisprudencia.itens, jurisprudencia: data.jurisprudencia.itens, provas: data.provas, foraMatch: true, tangaraMatch: true, fontes: data.fontes, ficouDeFora: data.ficouDeFora };
+    el.innerHTML =
+      '<div class="gp-head"><p class="gp-kicker">' + esc(data.kicker) + "</p>" +
+      "<h1>Guia de estudo prioritário — FUNDATEC</h1>" +
+      "<p>" + data.resumo.provasOficiais + " provas de Procurador · " + data.resumo.questoes + " questões (" + data.resumo.dentroEdital + " dentro e " + data.resumo.foraEdital + " fora do edital) · atualizado em " + esc(data.atualizadoEm) + "</p>" +
+      "<p>Parte 1 concluída · Parte 2 até " + esc(data.parte2Prazo) + " · Lei seca e jurisprudência em elaboração.</p>" +
+      '<div class="gp-warn"><strong>Amostra pequena:</strong> 2 provas de Procurador (Lajeado/RS 2025 e Soledade/RS 2025), 80 questões. Não são provas de PGM: 23 questões (28,8%) ficaram fora das 11 disciplinas do edital. A incidência é indicativa, não uma previsão da prova de Caxias.</div>' +
+      "</div>" +
+      '<section class="gp-sec gp-break"><h2>1. Top 15 assuntos</h2>' + guideTop15HTML(data.top15, true, false) + "</section>" +
+      '<section class="gp-sec gp-break"><h2>2. Incidência por disciplina</h2>' + guideIncidenciaHTML(data, data.disciplinas, true, false) + "</section>" +
+      '<section class="gp-sec"><h2>3. Subtemas mais cobrados</h2>' + guideSubtemasHTML(data.subtemas, true, false) + "</section>" +
+      '<section class="gp-sec gp-break"><h2>4. Lei seca (Rascunho)</h2>' + guideLeiSecaHTML(data, data.leiSeca.itens, true, false) + "</section>" +
+      '<section class="gp-sec gp-break"><h2>5. Jurisprudência (Rascunho)</h2>' + guideJurisHTML(data, un, true) + "</section>" +
+      '<section class="gp-sec gp-break"><h2>6. Mapa questão a questão</h2>' + guideMapaHTML(data.mapa, true, false) + "</section>" +
+      '<section class="gp-sec"><h2>7. Provas usadas, fora do edital e fontes</h2>' + guideProvasHTML(data, un, true) + "</section>";
+    document.body.classList.add("print-guide");
+    const done = () => { document.body.classList.remove("print-guide"); window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done);
+    setTimeout(() => window.print(), 80);
+  }
+
+  VIEWS.guia = async function () {
+    const slug = CONC.active || CAXIAS;
+    if (!hasGuide()) {
+      view.innerHTML =
+        '<div class="g-page"><div class="g-top-bar"><button class="btn ghost g-back" type="button" data-guide-back="1">← Cronograma</button></div>' +
+        '<div class="card g-state-card"><p class="kicker">Guia de estudo</p><h1>Guia de estudo prioritário — FUNDATEC</h1>' +
+        '<p class="b-text">Guia em preparação para este concurso.</p></div></div>';
+      return;
+    }
+    if (GUIDE_CACHE[slug]) { renderGuidePage(GUIDE_CACHE[slug]); return; }
+    view.innerHTML =
+      '<div class="g-page"><div class="g-top-bar"><button class="btn ghost g-back" type="button" data-guide-back="1">← Cronograma</button></div>' +
+      '<div class="card g-state-card"><p class="b-text">Carregando o guia…</p></div></div>';
+    try {
+      const r = await fetch("/guides/" + encodeURIComponent(slug) + ".json", { headers: { accept: "application/json" } });
+      if (r.status === 401) { location.replace("/login"); return; }
+      if (r.status === 404) {
+        if (viewName === "guia") {
+          view.innerHTML =
+            '<div class="g-page"><div class="g-top-bar"><button class="btn ghost g-back" type="button" data-guide-back="1">← Cronograma</button></div>' +
+            '<div class="card g-state-card"><p class="kicker">Guia de estudo</p><h1>Guia de estudo prioritário — FUNDATEC</h1>' +
+            '<p class="b-text">Guia em preparação para este concurso.</p></div></div>';
+        }
+        return;
+      }
+      if (!r.ok) throw new Error("fetch");
+      const data = await r.json();
+      GUIDE_CACHE[slug] = data;
+      if (viewName === "guia") renderGuidePage(data);
+    } catch (err) {
+      if (viewName === "guia") {
+        view.innerHTML =
+          '<div class="g-page"><div class="g-top-bar"><button class="btn ghost g-back" type="button" data-guide-back="1">← Cronograma</button></div>' +
+          '<div class="card g-state-card"><p class="b-text">Não foi possível carregar o guia.</p>' +
+          '<div class="btn-row"><button class="btn primary" type="button" data-guide-retry="1">Tentar de novo</button></div></div></div>';
+      }
+    }
+  };
+
+  if (window.matchMedia) {
+    const gmq = window.matchMedia("(min-width: 768px)");
+    const onGmq = () => {
+      const slug = CONC.active || CAXIAS;
+      if (viewName === "guia" && GUIDE_CACHE[slug]) renderGuideSections(GUIDE_CACHE[slug]);
+    };
+    if (gmq.addEventListener) gmq.addEventListener("change", onGmq);
   }
 
   VIEWS.revisao = function () {
@@ -1244,6 +1770,7 @@
   };
 
 const BACKLOG = [
+    { s: "done", w: "Hoje", t: "Guia de estudo prioritário da FUNDATEC", d: "Top 15 assuntos, incidência por disciplina, subtemas, lei seca e jurisprudência em rascunho, mapa das 80 questões e impressão completa." },
     { s: "done", w: "Hoje", t: "Acompanhe o andamento dos pedidos", d: "Cada pedido mostra as etapas com data e hora na folha, do pedido recebido ao no ar." },
     { s: "done", w: "Hoje", t: "Cronograma em calendário", d: "Veja o mês inteiro, com a meta de cada dia, navegação por teclado e impressão do mês; a lista continua sendo o padrão." },
     { s: "done", w: "Hoje", t: "Ajustes de tela do estudo", d: "Começar a aula sem rolar, simulado com um relógio e título inteiro, filtros com sinal de rolagem, revisão com distância em dias e nada escondido atrás do botão do Prumo." },
@@ -1988,8 +2515,33 @@ const BACKLOG = [
 
   /* ---------------- events ---------------- */
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close],[data-lesson],[data-read-section],[data-lesson-jump],[data-q-choice],[data-answer],[data-next-q],[data-retry-wrong],[data-sim-choice],[data-sim-prev],[data-sim-next],[data-sim-jump],[data-sim-finish],[data-conc-open],[data-conc-close],[data-conc-pick],[data-cal-mode],[data-cal-prev],[data-cal-next],[data-cal-today],[data-cal-print]");
+    const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close],[data-lesson],[data-read-section],[data-lesson-jump],[data-q-choice],[data-answer],[data-next-q],[data-retry-wrong],[data-sim-choice],[data-sim-prev],[data-sim-next],[data-sim-jump],[data-sim-finish],[data-conc-open],[data-conc-close],[data-conc-pick],[data-cal-mode],[data-cal-prev],[data-cal-next],[data-cal-today],[data-cal-print],[data-guide-open],[data-guide-back],[data-guide-retry],[data-guide-clear],[data-guide-print],[data-guide-jump]");
     if (!t) return;
+
+    if (t.dataset.guideOpen) return openGuide();
+    if (t.dataset.guideBack) return backToCronograma();
+    if (t.dataset.guideRetry) return VIEWS.guia();
+    if (t.dataset.guideClear) {
+      GUIDE_UI.q = ""; GUIDE_UI.disc = "Todas";
+      const qEl = $("#guiaSearch"), dEl = $("#guiaDisc");
+      if (qEl) qEl.value = "";
+      if (dEl) dEl.value = "Todas";
+      const data = GUIDE_CACHE[CONC.active || CAXIAS];
+      if (data) renderGuideSections(data);
+      if (qEl) qEl.focus();
+      return;
+    }
+    if (t.dataset.guidePrint) return printGuide();
+    if (t.dataset.guideJump) {
+      e.preventDefault();
+      const target = document.getElementById(t.dataset.guideJump);
+      if (target) {
+        const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+        target.focus({ preventScroll: true });
+      }
+      return;
+    }
 
     if (t.dataset.calMode) return setCalMode(t.dataset.calMode);
     if (t.dataset.calPrev) return calChangeMonth(-1);

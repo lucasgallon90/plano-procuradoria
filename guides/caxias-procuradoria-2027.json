@@ -1,0 +1,1138 @@
+{
+  "concurso": "caxias-procuradoria-2027",
+  "titulo": "Guia de Estudo Prioritário — FUNDATEC / Procurador de Caxias do Sul/RS",
+  "kicker": "FUNDATEC 1108 · Concurso 02/2026",
+  "atualizadoEm": "02/12/2026",
+  "parte1Concluida": true,
+  "parte2Status": "em elaboração",
+  "parte2Prazo": "15/12/2026",
+  "statusTexto": "Status: primeira parte (incidência e Top 15) concluída em 02/12/2026. Lei seca e jurisprudência em elaboração até 15/12/2026.",
+  "provaTexto": "Prova objetiva: 24/01/2027. Edital: FUNDATEC 1108 — Procurador, Concurso 02/2026.",
+  "resumo": {
+    "provasOficiais": 2,
+    "questoes": 80,
+    "dentroEdital": 57,
+    "foraEdital": 23,
+    "provasResumo": "Total da amostra oficial: 2 provas, 80 questões. Fora do edital: 23 questões. Dentro das 11 disciplinas: 57 questões."
+  },
+  "comoLer": [
+    "A amostra usa 2 provas oficiais de Procurador da FUNDATEC (Lajeado/RS 2025 e Soledade/RS 2025), com 80 questões. Não são provas de PGM: incluem conhecimentos gerais, história local, matemática e legislação estadual. Por isso, 23 questões (28,8%) ficaram fora das 11 disciplinas do edital e a incidência abaixo é indicativa, não uma previsão da prova de Caxias.",
+    "A coluna peso no edital mostra a distribuição de Caxias (15 questões de Português e 10 ou 5 nas demais). A coluna % na amostra mostra o que caiu nas duas provas. As duas coisas não se somam: use o peso do edital para decidir o tempo de estudo e a amostra para escolher subtemas."
+  ],
+  "provas": [
+    {
+      "prova": "Lajeado/RS 2025",
+      "cargo": "Procurador",
+      "questoes": 40,
+      "uso": "Amostra oficial",
+      "fonteLabel": "PDF",
+      "fonteUrl": "https://arquivos.qconcursos.com/prova/arquivo_prova/134735/fundatec-2025-prefeitura-de-lajeado-rs-procurador-prova.pdf"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "cargo": "Procurador",
+      "questoes": 40,
+      "uso": "Amostra oficial",
+      "fonteLabel": "PDF",
+      "fonteUrl": "https://arquivos.qconcursos.com/prova/arquivo_prova/143654/fundatec-2025-prefeitura-de-soledade-rs-procurador-prova.pdf"
+    },
+    {
+      "prova": "Cerro Grande/RS 2025",
+      "cargo": "Procurador Jurídico",
+      "questoes": 0,
+      "uso": "Excluída: só o gabarito foi localizado",
+      "fonteLabel": "Gabarito",
+      "fonteUrl": "https://arquivos.qconcursos.com/prova/arquivo_gabarito/130686/fundatec-2025-prefeitura-de-cerro-grande-rs-procurador-juridico-gabarito.pdf"
+    },
+    {
+      "prova": "Venâncio Aires/RS 2025",
+      "cargo": "Procurador Jurídico",
+      "questoes": 0,
+      "uso": "Não baixada: página com bloqueio Turnstile",
+      "fonteLabel": "QConcursos",
+      "fonteUrl": "https://www.qconcursos.com/questoes-de-concursos/provas/fundatec-2025-prefeitura-de-venancio-aires-rs-procurador-juridico"
+    },
+    {
+      "prova": "Tangará da Serra/MT 2025",
+      "cargo": "Procurador Municipal",
+      "questoes": 0,
+      "uso": "Não baixada: PDF oficial com bloqueio; há levantamento secundário de 39 questões",
+      "fonteLabel": "Incidência Concursos",
+      "fonteUrl": "https://incidenciaconcursos.com.br/provas/procurador-municipal-prefeitura-de-tangara-da-serra-2025-fundatec"
+    }
+  ],
+  "disciplinas": [
+    {
+      "disciplina": "Língua Portuguesa",
+      "questoes": 20,
+      "amostraPct": "25.0%",
+      "pesoEdital": "15%",
+      "foraEdital": false
+    },
+    {
+      "disciplina": "Direito Constitucional",
+      "questoes": 9,
+      "amostraPct": "11.2%",
+      "pesoEdital": "10%",
+      "foraEdital": false
+    },
+    {
+      "disciplina": "Direito Administrativo",
+      "questoes": 8,
+      "amostraPct": "10.0%",
+      "pesoEdital": "10%",
+      "foraEdital": false
+    },
+    {
+      "disciplina": "Direito Tributário",
+      "questoes": 4,
+      "amostraPct": "5.0%",
+      "pesoEdital": "10%",
+      "foraEdital": false
+    },
+    {
+      "disciplina": "Direito Processual Civil",
+      "questoes": 2,
+      "amostraPct": "2.5%",
+      "pesoEdital": "10%",
+      "foraEdital": false
+    },
+    {
+      "disciplina": "Direito Municipal",
+      "questoes": 6,
+      "amostraPct": "7.5%",
+      "pesoEdital": "10%",
+      "foraEdital": false
+    },
+    {
+      "disciplina": "Direito Civil",
+      "questoes": 1,
+      "amostraPct": "1.2%",
+      "pesoEdital": "10%",
+      "foraEdital": false
+    },
+    {
+      "disciplina": "Direito Ambiental e Urbanístico",
+      "questoes": 2,
+      "amostraPct": "2.5%",
+      "pesoEdital": "5%",
+      "foraEdital": false
+    },
+    {
+      "disciplina": "Direito Previdenciário e Seguridade Social",
+      "questoes": 1,
+      "amostraPct": "1.2%",
+      "pesoEdital": "5%",
+      "foraEdital": false
+    },
+    {
+      "disciplina": "Direito e Processo do Trabalho",
+      "questoes": 2,
+      "amostraPct": "2.5%",
+      "pesoEdital": "5%",
+      "foraEdital": false
+    },
+    {
+      "disciplina": "Direitos Difusos e Coletivos",
+      "questoes": 1,
+      "amostraPct": "1.2%",
+      "pesoEdital": "5%",
+      "foraEdital": false
+    },
+    {
+      "disciplina": "Direito Financeiro-Orçamentário",
+      "questoes": 1,
+      "amostraPct": "1.2%",
+      "pesoEdital": "5%",
+      "foraEdital": false
+    },
+    {
+      "disciplina": "Fora do edital",
+      "questoes": 23,
+      "amostraPct": "28.7%",
+      "pesoEdital": "0%",
+      "foraEdital": true
+    }
+  ],
+  "disciplinasTotal": {
+    "disciplina": "Total",
+    "questoes": 80,
+    "amostraPct": "100,0%",
+    "pesoEdital": "100%",
+    "foraEdital": false
+  },
+  "leituraNotas": [
+    "Leitura: Português domina a amostra (25%), mas o edital de Caxias dá 15%. Constitucional, Administrativo e Municipal concentram o núcleo jurídico. Tributário, Processual Civil e Civil aparecem pouco nestas duas provas, mas têm peso 10 no edital — não reduza essas três por causa da amostra.",
+    "A fonte de cada linha está no mapa questão a questão (seção 5): lá cada questão aparece com prova, número, disciplina e subtema."
+  ],
+  "subtemas": [
+    {
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Coesão, referência e sinônimos",
+      "questoes": 6,
+      "fonte": "Lajeado Q6-Q8; Soledade Q5, Q7-Q8"
+    },
+    {
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Crase e ortografia",
+      "questoes": 4,
+      "fonte": "Lajeado Q1-Q2; Soledade Q2-Q3"
+    },
+    {
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Interpretação e fato x opinião",
+      "questoes": 4,
+      "fonte": "Lajeado Q3, Q5; Soledade Q1, Q6"
+    },
+    {
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Sintaxe, classes e pronomes",
+      "questoes": 5,
+      "fonte": "Lajeado Q9-Q10; Soledade Q6, Q9-Q10"
+    },
+    {
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Pontuação",
+      "questoes": 1,
+      "fonte": "Lajeado Q4"
+    },
+    {
+      "disciplina": "Direito Constitucional",
+      "subtema": "Direitos fundamentais e defesa do Estado",
+      "questoes": 4,
+      "fonte": "Lajeado Q16-Q17, Q19-Q20"
+    },
+    {
+      "disciplina": "Direito Constitucional",
+      "subtema": "Controle de constitucionalidade e súmulas",
+      "questoes": 2,
+      "fonte": "Soledade Q31, Q34"
+    },
+    {
+      "disciplina": "Direito Constitucional",
+      "subtema": "Organização do Estado, TC e elegibilidade",
+      "questoes": 2,
+      "fonte": "Lajeado Q26-Q27"
+    },
+    {
+      "disciplina": "Direito Constitucional",
+      "subtema": "Processo legislativo",
+      "questoes": 1,
+      "fonte": "Lajeado Q23"
+    },
+    {
+      "disciplina": "Direito Administrativo",
+      "subtema": "Improbidade administrativa",
+      "questoes": 4,
+      "fonte": "Soledade Q11-Q13, Q37"
+    },
+    {
+      "disciplina": "Direito Administrativo",
+      "subtema": "Licitações e contratos",
+      "questoes": 2,
+      "fonte": "Lajeado Q29; Soledade Q35"
+    },
+    {
+      "disciplina": "Direito Administrativo",
+      "subtema": "Autotutela",
+      "questoes": 1,
+      "fonte": "Lajeado Q28"
+    },
+    {
+      "disciplina": "Direito Administrativo",
+      "subtema": "Acesso à informação",
+      "questoes": 1,
+      "fonte": "Soledade Q36"
+    },
+    {
+      "disciplina": "Direito Tributário",
+      "subtema": "Crédito tributário",
+      "questoes": 1,
+      "fonte": "Lajeado Q36"
+    },
+    {
+      "disciplina": "Direito Tributário",
+      "subtema": "Benefícios fiscais e anterioridade",
+      "questoes": 1,
+      "fonte": "Lajeado Q37"
+    },
+    {
+      "disciplina": "Direito Tributário",
+      "subtema": "Sistema Tributário e competência",
+      "questoes": 1,
+      "fonte": "Soledade Q32"
+    },
+    {
+      "disciplina": "Direito Tributário",
+      "subtema": "Execução fiscal",
+      "questoes": 1,
+      "fonte": "Soledade Q39"
+    },
+    {
+      "disciplina": "Direito Processual Civil",
+      "subtema": "Prejudicialidade",
+      "questoes": 1,
+      "fonte": "Lajeado Q33"
+    },
+    {
+      "disciplina": "Direito Processual Civil",
+      "subtema": "Recursos",
+      "questoes": 1,
+      "fonte": "Lajeado Q34"
+    },
+    {
+      "disciplina": "Direito Municipal",
+      "subtema": "Código de Posturas",
+      "questoes": 3,
+      "fonte": "Lajeado Q24; Soledade Q19-Q20"
+    },
+    {
+      "disciplina": "Direito Municipal",
+      "subtema": "Competência municipal",
+      "questoes": 2,
+      "fonte": "Lajeado Q30-Q31"
+    },
+    {
+      "disciplina": "Direito Municipal",
+      "subtema": "Lei Orgânica",
+      "questoes": 1,
+      "fonte": "Soledade Q38"
+    },
+    {
+      "disciplina": "Direito Civil",
+      "subtema": "Obrigações",
+      "questoes": 1,
+      "fonte": "Lajeado Q32"
+    },
+    {
+      "disciplina": "Direito Ambiental e Urbanístico",
+      "subtema": "Responsabilidade ambiental",
+      "questoes": 1,
+      "fonte": "Lajeado Q35"
+    },
+    {
+      "disciplina": "Direito Ambiental e Urbanístico",
+      "subtema": "Política Nacional do Meio Ambiente",
+      "questoes": 1,
+      "fonte": "Soledade Q40"
+    },
+    {
+      "disciplina": "Direito Previdenciário e Seguridade Social",
+      "subtema": "Seguridade social",
+      "questoes": 1,
+      "fonte": "Lajeado Q18"
+    },
+    {
+      "disciplina": "Direito e Processo do Trabalho",
+      "subtema": "Jornada e intervalo",
+      "questoes": 1,
+      "fonte": "Lajeado Q39"
+    },
+    {
+      "disciplina": "Direito e Processo do Trabalho",
+      "subtema": "Terceirização e empresa pública",
+      "questoes": 1,
+      "fonte": "Lajeado Q40"
+    },
+    {
+      "disciplina": "Direitos Difusos e Coletivos",
+      "subtema": "Ação civil pública",
+      "questoes": 1,
+      "fonte": "Soledade Q33"
+    },
+    {
+      "disciplina": "Direito Financeiro-Orçamentário",
+      "subtema": "Orçamento",
+      "questoes": 1,
+      "fonte": "Lajeado Q38"
+    }
+  ],
+  "tangara": {
+    "titulo": "Tangará da Serra/MT 2025 — conferência secundária",
+    "badge": "Não confirmado",
+    "texto": "O PDF oficial não abriu (bloqueio). O levantamento do site Incidência Concursos, que não é fonte oficial, indica 39 questões assim distribuídas: Constitucional 11; Administrativo 9; Tributário 6; Processual Civil 5; Ambiental 3; Civil 2; Trabalho 2; Urbanístico 1. Não confirmado: usar apenas como pista, não como contagem oficial."
+  },
+  "foraEdital": {
+    "total": 23,
+    "texto": "Lajeado: Q11-Q15 (história local, atualidades), Q21-Q22 (política penitenciária estadual), Q25 (Lei Maria da Penha). Soledade: Q14-Q18 (Maria da Penha e lei estadual 13.694/2011), Q21-Q25 (história, cultura, saúde, ciência, COP30), Q26-Q30 (matemática e lógica). Total: 23 questões."
+  },
+  "leiSeca": {
+    "rascunho": true,
+    "nota": "Rascunho do que as questões cobraram. A versão final, com artigo por questão e padrão de pegadinha, sai até 15/12.",
+    "pegadinhas": "Padrões de pegadinha já visíveis: trocar 5 por 10 anos; trocar 90 por 60 dias; trocar iniciativa privativa por concorrente; trocar competência da União por Estado/Município; trocar solidária por subsidiária; trocar \"pode\" por \"deve\"; trocar o quórum (maioria simples x absoluta x 2/3); apresentar exceção como regra. Confirmar cada item na versão final.",
+    "itens": [
+      {
+        "disciplina": "Direito Constitucional",
+        "disciplinaCurta": "Constitucional",
+        "artigos": "CF arts. 5º; 18-19; 29-31; 34-36; 59-69; 102-103; 139; 142-143; 215-216; 231",
+        "fonte": "Lajeado Q16-Q17, Q19-Q20, Q23, Q26-Q27; Soledade Q31, Q34"
+      },
+      {
+        "disciplina": "Direito Administrativo",
+        "disciplinaCurta": "Administrativo",
+        "artigos": "Lei 8.429/1992 (arts. 1º, 9º-11, 17, 23); Lei 14.133/2021 (arts. 5º-6º, 18, 22-23, 55-71, 78-88, 93); Lei 9.784/1999 (arts. 1º-2º, 12, 17, 21, 53-55); Lei 12.527/2011 (arts. 23-24)",
+        "fonte": "Lajeado Q28-Q29; Soledade Q11-Q13, Q35-Q37"
+      },
+      {
+        "disciplina": "Direito Tributário",
+        "disciplinaCurta": "Tributário",
+        "artigos": "CF arts. 150-152, 156, 158; CTN arts. 139-193; Lei 6.830/1980 arts. 1º-9º",
+        "fonte": "Lajeado Q36-Q37; Soledade Q32, Q39"
+      },
+      {
+        "disciplina": "Direito Processual Civil",
+        "disciplinaCurta": "Processual Civil",
+        "artigos": "CPC arts. 119-138; 344-346; 513-538; 988-993; 1.003-1.008",
+        "fonte": "Lajeado Q33-Q34"
+      },
+      {
+        "disciplina": "Direito Municipal",
+        "disciplinaCurta": "Municipal",
+        "artigos": "CF arts. 29-31, 156, 158; LC 778/2025 (Caxias); Lei Orgânica de Caxias; Código de Posturas local",
+        "fonte": "Lajeado Q24, Q30-Q31; Soledade Q19-Q20, Q38"
+      },
+      {
+        "disciplina": "Direito Civil",
+        "disciplinaCurta": "Civil",
+        "artigos": "CC arts. 233-246; 304-305; 389; 395; 397; 406",
+        "fonte": "Lajeado Q32"
+      },
+      {
+        "disciplina": "Direito Ambiental e Urbanístico",
+        "disciplinaCurta": "Ambiental",
+        "artigos": "CF art. 225; Lei 6.938/1981 arts. 2º-4º, 9º-14",
+        "fonte": "Lajeado Q35; Soledade Q40"
+      },
+      {
+        "disciplina": "Direito Previdenciário e Seguridade Social",
+        "disciplinaCurta": "Previdenciário",
+        "artigos": "CF arts. 194-204; Lei 8.212/1991; Lei 8.213/1991; EC 103/2019",
+        "fonte": "Lajeado Q18"
+      },
+      {
+        "disciplina": "Direito e Processo do Trabalho",
+        "disciplinaCurta": "Trabalho",
+        "artigos": "CF art. 7º, XIII-XVI; CLT arts. 58-73, 443-445, 451; Lei 13.467/2017",
+        "fonte": "Lajeado Q39-Q40"
+      },
+      {
+        "disciplina": "Direitos Difusos e Coletivos",
+        "disciplinaCurta": "Difusos",
+        "artigos": "Lei 7.347/1985 arts. 1º-5º, 21; CF art. 129, III",
+        "fonte": "Soledade Q33"
+      },
+      {
+        "disciplina": "Direito Financeiro-Orçamentário",
+        "disciplinaCurta": "Financeiro",
+        "artigos": "CF arts. 165-169; Lei 4.320/1964; LRF (LC 101/2000)",
+        "fonte": "Lajeado Q38"
+      }
+    ]
+  },
+  "jurisprudencia": {
+    "rascunho": true,
+    "itens": [
+      {
+        "sumulaTema": "SV 28/STF",
+        "resumo": "É inconstitucional exigir depósito prévio para ação judicial que discuta crédito tributário.",
+        "fonte": "Soledade Q34",
+        "disciplinas": [
+          "Direito Constitucional"
+        ]
+      },
+      {
+        "sumulaTema": "SV 21/STF",
+        "resumo": "É inconstitucional exigir depósito ou arrolamento prévios para recurso administrativo.",
+        "fonte": "Soledade Q34",
+        "disciplinas": [
+          "Direito Constitucional"
+        ]
+      },
+      {
+        "sumulaTema": "Súmula 473/STF",
+        "resumo": "A Administração pode anular atos ilegais e revogar atos por conveniência, respeitados direitos adquiridos.",
+        "fonte": "Lajeado Q28",
+        "disciplinas": [
+          "Direito Administrativo"
+        ]
+      },
+      {
+        "sumulaTema": "Súmula 437/TST",
+        "resumo": "Intervalo intrajornada suprimido gera pagamento do período suprimido com adicional de 50%.",
+        "fonte": "Lajeado Q39",
+        "disciplinas": [
+          "Direito e Processo do Trabalho"
+        ]
+      },
+      {
+        "sumulaTema": "STF Tema 725 / ADPF 324",
+        "resumo": "É lícita a terceirização de qualquer atividade, mantida a responsabilidade subsidiária.",
+        "fonte": "Lajeado Q40",
+        "disciplinas": [
+          "Direito e Processo do Trabalho"
+        ]
+      },
+      {
+        "sumulaTema": "STF Tema 849",
+        "resumo": "Compete ao Município legislar sobre hidrômetros individuais, por interesse local.",
+        "fonte": "Lajeado Q31",
+        "disciplinas": [
+          "Direito Municipal"
+        ]
+      },
+      {
+        "sumulaTema": "STF Tema 145",
+        "resumo": "O Município pode legislar sobre meio ambiente no limite do interesse local e em harmonia com os demais entes.",
+        "fonte": "Lajeado Q35",
+        "disciplinas": [
+          "Direito Ambiental e Urbanístico"
+        ]
+      }
+    ]
+  },
+  "top15Nota": "Ordem de prioridade para a prova de Caxias, combinando peso do edital, incidência na amostra e utilidade para a prova prática. Fonte = questão que sustenta o item; Súmula/Tema = só o que foi conferido.",
+  "top15": [
+    {
+      "rank": 1,
+      "disciplina": "Direito Constitucional",
+      "assunto": "Competências e organização do Estado; Municípios",
+      "artigos": "CF arts. 18-19, 29-31, 34-36",
+      "sumulaTema": "Tema 849; Tema 145; SV 38",
+      "fonte": "Lajeado Q26-Q27, Q30-Q31; Soledade Q31"
+    },
+    {
+      "rank": 2,
+      "disciplina": "Direito Constitucional",
+      "assunto": "Controle de constitucionalidade e ADI",
+      "artigos": "CF arts. 102-103; Lei 9.868/1999 arts. 1º-12",
+      "sumulaTema": "SV 28; SV 21",
+      "fonte": "Soledade Q31, Q34"
+    },
+    {
+      "rank": 3,
+      "disciplina": "Direito Administrativo",
+      "assunto": "Improbidade administrativa",
+      "artigos": "Lei 8.429/1992 arts. 1º, 9º-11, 17, 23",
+      "sumulaTema": "",
+      "fonte": "Soledade Q11-Q13, Q37"
+    },
+    {
+      "rank": 4,
+      "disciplina": "Direito Administrativo",
+      "assunto": "Licitações e contratos",
+      "artigos": "Lei 14.133/2021 arts. 5º-6º, 18, 22-23, 55-71, 78-88, 93",
+      "sumulaTema": "",
+      "fonte": "Lajeado Q29; Soledade Q35"
+    },
+    {
+      "rank": 5,
+      "disciplina": "Direito Tributário",
+      "assunto": "Crédito tributário, benefícios fiscais e execução fiscal",
+      "artigos": "CF arts. 150-152, 156, 158; CTN arts. 139-193; Lei 6.830/1980 arts. 1º-9º",
+      "sumulaTema": "",
+      "fonte": "Lajeado Q36-Q37; Soledade Q32, Q39"
+    },
+    {
+      "rank": 6,
+      "disciplina": "Direito Constitucional",
+      "assunto": "Processo legislativo e iniciativa",
+      "artigos": "CF arts. 59-69",
+      "sumulaTema": "",
+      "fonte": "Lajeado Q23"
+    },
+    {
+      "rank": 7,
+      "disciplina": "Direito Constitucional",
+      "assunto": "Direitos fundamentais e remédios constitucionais",
+      "artigos": "CF art. 5º, XXXV, LIV, LV, LXXIII; SV 28; SV 21",
+      "sumulaTema": "SV 28; SV 21",
+      "fonte": "Lajeado Q16-Q17, Q19-Q20; Soledade Q34"
+    },
+    {
+      "rank": 8,
+      "disciplina": "Direito Municipal",
+      "assunto": "Lei Orgânica, Código de Posturas e competência local",
+      "artigos": "CF arts. 29-31; Lei Orgânica de Caxias; Código de Posturas",
+      "sumulaTema": "Tema 849; Tema 145; SV 38",
+      "fonte": "Lajeado Q24, Q30-Q31; Soledade Q19-Q20, Q38"
+    },
+    {
+      "rank": 9,
+      "disciplina": "Direito Administrativo",
+      "assunto": "Atos administrativos, autotutela e poder de polícia",
+      "artigos": "Lei 9.784/1999 arts. 1º-2º, 12, 17, 21, 53-55; CF art. 37",
+      "sumulaTema": "Súmula 473/STF",
+      "fonte": "Lajeado Q28"
+    },
+    {
+      "rank": 10,
+      "disciplina": "Direito Civil",
+      "assunto": "Obrigações: pagamento, juros e perdas e danos",
+      "artigos": "CC arts. 233-246, 304-305, 389, 395, 397, 406",
+      "sumulaTema": "",
+      "fonte": "Lajeado Q32"
+    },
+    {
+      "rank": 11,
+      "disciplina": "Direito Processual Civil",
+      "assunto": "Intervenção de terceiros, revelia e recursos",
+      "artigos": "CPC arts. 119-138, 344-346, 988-993, 1.003-1.008",
+      "sumulaTema": "",
+      "fonte": "Lajeado Q33-Q34"
+    },
+    {
+      "rank": 12,
+      "disciplina": "Direito Ambiental e Urbanístico",
+      "assunto": "Licenciamento, responsabilidade e PNMA",
+      "artigos": "CF art. 225; Lei 6.938/1981 arts. 2º-4º, 9º-14",
+      "sumulaTema": "Tema 145",
+      "fonte": "Lajeado Q35; Soledade Q40"
+    },
+    {
+      "rank": 13,
+      "disciplina": "Direito Previdenciário e Seguridade Social",
+      "assunto": "Seguridade social: saúde, previdência e assistência",
+      "artigos": "CF arts. 194-204; Lei 8.212/1991; Lei 8.213/1991; EC 103/2019",
+      "sumulaTema": "",
+      "fonte": "Lajeado Q18"
+    },
+    {
+      "rank": 14,
+      "disciplina": "Direito e Processo do Trabalho",
+      "assunto": "Jornada, intervalo e terceirização",
+      "artigos": "CF art. 7º, XIII-XVI; CLT arts. 58-73, 443-445, 451",
+      "sumulaTema": "Súmula 437/TST; Tema 725",
+      "fonte": "Lajeado Q39-Q40"
+    },
+    {
+      "rank": 15,
+      "disciplina": "Direitos Difusos e Coletivos",
+      "assunto": "Ação civil pública",
+      "artigos": "Lei 7.347/1985 arts. 1º-5º, 21; CF art. 129, III",
+      "sumulaTema": "",
+      "fonte": "Soledade Q33"
+    }
+  ],
+  "mapa": [
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 1,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Crase"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 2,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Ortografia"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 3,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Interpretação; fato x opinião"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 4,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Pontuação"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 5,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Interpretação"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 6,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Linguagem; figuras"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 7,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Sinônimos"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 8,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Coesão referencial"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 9,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Classes gramaticais"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 10,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Sintaxe: sujeito e predicado"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 11,
+      "disciplina": "Fora do edital",
+      "subtema": "História local"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 12,
+      "disciplina": "Fora do edital",
+      "subtema": "História local"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 13,
+      "disciplina": "Fora do edital",
+      "subtema": "História do Brasil"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 14,
+      "disciplina": "Fora do edital",
+      "subtema": "Atualidades; ciência"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 15,
+      "disciplina": "Fora do edital",
+      "subtema": "Atualidades; saúde"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 16,
+      "disciplina": "Direito Constitucional",
+      "subtema": "Defesa do Estado; estado de sítio"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 17,
+      "disciplina": "Direito Constitucional",
+      "subtema": "Forças Armadas"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 18,
+      "disciplina": "Direito Previdenciário e Seguridade Social",
+      "subtema": "Seguridade social"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 19,
+      "disciplina": "Direito Constitucional",
+      "subtema": "Cultura"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 20,
+      "disciplina": "Direito Constitucional",
+      "subtema": "Índios"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 21,
+      "disciplina": "Fora do edital",
+      "subtema": "Legislação estadual; política penitenciária"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 22,
+      "disciplina": "Fora do edital",
+      "subtema": "Legislação estadual; política penitenciária"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 23,
+      "disciplina": "Direito Constitucional",
+      "subtema": "Processo legislativo; iniciativa"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 24,
+      "disciplina": "Direito Municipal",
+      "subtema": "Código de Posturas"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 25,
+      "disciplina": "Fora do edital",
+      "subtema": "Lei Maria da Penha"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 26,
+      "disciplina": "Direito Constitucional",
+      "subtema": "Elegibilidade; nepotismo"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 27,
+      "disciplina": "Direito Constitucional",
+      "subtema": "Tribunais de Contas"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 28,
+      "disciplina": "Direito Administrativo",
+      "subtema": "Autotutela"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 29,
+      "disciplina": "Direito Administrativo",
+      "subtema": "Licitações; Lei 14.133/2021"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 30,
+      "disciplina": "Direito Municipal",
+      "subtema": "Competência municipal"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 31,
+      "disciplina": "Direito Municipal",
+      "subtema": "Competências municipais; STF"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 32,
+      "disciplina": "Direito Civil",
+      "subtema": "Obrigações"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 33,
+      "disciplina": "Direito Processual Civil",
+      "subtema": "Prejudicialidade"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 34,
+      "disciplina": "Direito Processual Civil",
+      "subtema": "Recursos"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 35,
+      "disciplina": "Direito Ambiental e Urbanístico",
+      "subtema": "Responsabilidade ambiental"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 36,
+      "disciplina": "Direito Tributário",
+      "subtema": "Crédito tributário"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 37,
+      "disciplina": "Direito Tributário",
+      "subtema": "Benefícios fiscais; anterioridade"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 38,
+      "disciplina": "Direito Financeiro-Orçamentário",
+      "subtema": "Orçamento"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 39,
+      "disciplina": "Direito e Processo do Trabalho",
+      "subtema": "Jornada; intervalo"
+    },
+    {
+      "prova": "Lajeado/RS 2025",
+      "q": 40,
+      "disciplina": "Direito e Processo do Trabalho",
+      "subtema": "Terceirização; empresa pública"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 1,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Interpretação"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 2,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Crase"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 3,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Ortografia"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 4,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Semântica; estrutura"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 5,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Sinônimos"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 6,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Sintaxe"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 7,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Coesão; sentido"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 8,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Coesão"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 9,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Pronomes"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 10,
+      "disciplina": "Língua Portuguesa",
+      "subtema": "Colocação pronominal"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 11,
+      "disciplina": "Direito Administrativo",
+      "subtema": "Improbidade administrativa"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 12,
+      "disciplina": "Direito Administrativo",
+      "subtema": "Improbidade; perda da função"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 13,
+      "disciplina": "Direito Administrativo",
+      "subtema": "Improbidade; prescrição"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 14,
+      "disciplina": "Fora do edital",
+      "subtema": "Lei Maria da Penha"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 15,
+      "disciplina": "Fora do edital",
+      "subtema": "Lei Maria da Penha"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 16,
+      "disciplina": "Fora do edital",
+      "subtema": "Lei Maria da Penha"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 17,
+      "disciplina": "Fora do edital",
+      "subtema": "Lei estadual 13.694/2011"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 18,
+      "disciplina": "Fora do edital",
+      "subtema": "Lei estadual 13.694/2011"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 19,
+      "disciplina": "Direito Municipal",
+      "subtema": "Código de Posturas"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 20,
+      "disciplina": "Direito Municipal",
+      "subtema": "Código de Posturas"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 21,
+      "disciplina": "Fora do edital",
+      "subtema": "História local"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 22,
+      "disciplina": "Fora do edital",
+      "subtema": "Cultura; atualidades"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 23,
+      "disciplina": "Fora do edital",
+      "subtema": "Saúde; atualidades"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 24,
+      "disciplina": "Fora do edital",
+      "subtema": "Ciência; atualidades"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 25,
+      "disciplina": "Fora do edital",
+      "subtema": "Meio ambiente; atualidades"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 26,
+      "disciplina": "Fora do edital",
+      "subtema": "Matemática"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 27,
+      "disciplina": "Fora do edital",
+      "subtema": "Matemática"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 28,
+      "disciplina": "Fora do edital",
+      "subtema": "Matemática"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 29,
+      "disciplina": "Fora do edital",
+      "subtema": "Matemática"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 30,
+      "disciplina": "Fora do edital",
+      "subtema": "Raciocínio lógico"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 31,
+      "disciplina": "Direito Constitucional",
+      "subtema": "Controle de constitucionalidade; ADI"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 32,
+      "disciplina": "Direito Tributário",
+      "subtema": "Sistema Tributário Nacional"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 33,
+      "disciplina": "Direitos Difusos e Coletivos",
+      "subtema": "Ação civil pública"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 34,
+      "disciplina": "Direito Constitucional",
+      "subtema": "Súmulas; remédios constitucionais"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 35,
+      "disciplina": "Direito Administrativo",
+      "subtema": "Licitações; Lei 14.133/2021"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 36,
+      "disciplina": "Direito Administrativo",
+      "subtema": "Acesso à informação"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 37,
+      "disciplina": "Direito Administrativo",
+      "subtema": "Improbidade administrativa"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 38,
+      "disciplina": "Direito Municipal",
+      "subtema": "Lei Orgânica"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 39,
+      "disciplina": "Direito Tributário",
+      "subtema": "Execução fiscal"
+    },
+    {
+      "prova": "Soledade/RS 2025",
+      "q": 40,
+      "disciplina": "Direito Ambiental e Urbanístico",
+      "subtema": "Política Nacional do Meio Ambiente"
+    }
+  ],
+  "ficouDeFora": [
+    {
+      "titulo": "Venâncio Aires/RS 2025",
+      "texto": "a página do QConcursos e o download do PCI exigem Turnstile; não baixei a prova. Não entra na contagem."
+    },
+    {
+      "titulo": "Tangará da Serra/MT 2025",
+      "texto": "o PDF oficial não abriu; o levantamento secundário de 39 questões foi citado apenas como pista, não como amostra."
+    },
+    {
+      "titulo": "Cerro Grande/RS 2025",
+      "texto": "só o gabarito foi localizado; sem o caderno, não há questão para classificar."
+    },
+    {
+      "titulo": "2026",
+      "texto": "não localizei prova de Procurador/PGM da FUNDATEC com PDF aberto até 02/12/2026. A busca continua para a versão de 15/12."
+    },
+    {
+      "titulo": "Lei seca e jurisprudência",
+      "texto": "seções 2 e 3 estão em rascunho; a versão completa, com artigo por questão e padrão de pegadinha, sai até 15/12."
+    }
+  ],
+  "fontes": [
+    {
+      "label": "Lajeado/RS 2025, Procurador",
+      "url": "https://arquivos.qconcursos.com/prova/arquivo_prova/134735/fundatec-2025-prefeitura-de-lajeado-rs-procurador-prova.pdf"
+    },
+    {
+      "label": "Soledade/RS 2025, Procurador",
+      "url": "https://arquivos.qconcursos.com/prova/arquivo_prova/143654/fundatec-2025-prefeitura-de-soledade-rs-procurador-prova.pdf"
+    },
+    {
+      "label": "Cerro Grande/RS 2025, gabarito",
+      "url": "https://arquivos.qconcursos.com/prova/arquivo_gabarito/130686/fundatec-2025-prefeitura-de-cerro-grande-rs-procurador-juridico-gabarito.pdf"
+    },
+    {
+      "label": "Tangará da Serra/MT 2025, levantamento secundário",
+      "url": "https://incidenciaconcursos.com.br/provas/procurador-municipal-prefeitura-de-tangara-da-serra-2025-fundatec"
+    }
+  ]
+}
