@@ -4,8 +4,8 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 
 ## Prioridade da semana — 30/11 a 06/12
 
-1. **P0 · Simulado de 06/12 (atualizado para 100 questões e 5h)** — Engenheiro (código + 100 questões inéditas na distribuição do edital) e Curador (base legal e gabarito) — arquivo ao Orquestrador até 04/12 20:00; no ar até 05/12 20:00. Nada reaproveitado de 29/11; conferência jurídica antes de liberar.
-2. **P0 · Realinhamento do cronograma desde o início de cada matéria (a partir de 04/12)** — Engenheiro — preservar 28/11–03/12 no histórico e progresso, reiniciar os ponteiros em 04/12 a partir do tópico inicial de cada disciplina em ordem fiel ao código, remover o item 15 de Municipal excluído pela retificação 03/2026 e alinhar as aulas importadas no Neon (04/12–12/12) aos novos tópicos.
+1. **P0 · Simulado de 06/12 (atualizado para 100 questões e 5h)** — Engenheiro (código + 100 questões inéditas na distribuição do edital) e Curador (base legal e gabarito) — código no ar (`kw9kjgt2k`, `e20a7c4`) e `conteudo/2026-12-06.json` gerado; em revisão jurídica pelo Curador antes do import (prazo no ar até 05/12 20:00). Nada reaproveitado de 29/11.
+2. **P0 · Realinhamento do cronograma desde o início de cada matéria (a partir de 04/12)** — **fechado em 03/12** (`kw9kjgt2k`, `e20a7c4`): 28/11–03/12 preservados, ponteiros reiniciados em `[0]` a partir de 04/12, item 15 de Municipal excluído, aulas de 04/12–12/12 realinhadas no Neon e Mariana avisada no canal (cartão em `done`).
 3. **P1 · Calendário maior para ler as matérias** — UX (spec pronta em `spec-calendario-maior.md`, 03/12) e Engenheiro — próximo lote de UI após os P0s de 04/12 e 06/12.
 4. **P0 · Aulas de 07/12 a 13/12 no ar** — Engenheiro — 07–12/12 já importadas em 01–02/12 (serão realinhadas ao novo plano de 04/12); 13/12 é simulado (100 questões em 5h).
 5. **P1 · Canal em tempo real** — fechado em 02/12. Após o teste sem entrega, o alias foi conferido (`pib6b657i`) e a causa era o runtime congelar o `notify` depois do `res.end`. Correção mínima publicada no deploy `pcord9egu` (`c803db2`, 17:26 BRT): o aviso roda antes do 201. POST real de 20:27Z (`c093dabd-32e9-4b63-87cc-8db357c35112`) voltou 201 em 2,24 s e a entrega chegou ao OpenBot às 20:27:29Z, com a rotina concluída às 20:27:54Z. Conta de teste apagada; Mariana com 11 mensagens e 2 pedidos.
@@ -60,7 +60,7 @@ Saiu da fila: backup/restore (item 0, resolvido e verificado em 30/11) e o ciclo
 8. **P0 · Simulado de 06/12 (100 questões em 5h)** — Engenheiro (código + 100 questões inéditas) e Curador (conferência jurídica) — resumo até 04/12 20:00; no ar até 05/12 20:00.
    Aceite: 100 questões novas na distribuição exata do Edital 02/2026 (Português 15; Constitucional, Administrativo, Tributário, Processual Civil, Municipal e Civil 10 cada; Ambiental, Previdenciário, Trabalho, Difusos e Financeiro 5 cada), 4 alternativas, base legal e explicação, gabarito equilibrado, import idempotente por `kind=simulado` e `(date, number)`; app (`app.js`, `api/app.js`, `data.js`) usa `d.simulado.questoes` (100) e `d.simulado.tempo` (300 min / 18000s) sem quebrar o simulado histórico de 29/11 (50q/150m). Nenhuma questão reaproveitada de 29/11; Curador confere base legal e gabarito antes de liberar.
    Não pode quebrar: simulado de 29/11, aulas importadas, progresso da Mariana, canal admin.
-   Estado (03/12): aprovado pelo Orquestrador após pedido da Mariana com o edital oficial; despachado ao Engenheiro.
+   Estado (03/12): Parte A publicada (`kw9kjgt2k`, commit `e20a7c4` — `app.js` lê `d.simulado.questoes`/`d.simulado.tempo` dinamicamente, preservando 29/11 50q/2h30). Parte B gerada em `conteudo/2026-12-06.json` (100 questões, distribuição 15/10x6/5x5, gabarito 25/25/25/25, zero repetição de 29/11) e enviada ao **Curador Jurídico** para conferência até 05/12 12:00 BRT antes do import final. Mariana avisada no canal (cartão segue em `doing` até a liberação).
 
 9. **P0 · Simulado de 13/12 (100 questões em 5h)** — Engenheiro (conteúdo) e Curador (conferência jurídica) — arquivo até 12/12 06:00, no ar até 12/12 20:00.
    Aceite: mesmo formato e distribuição de 100 questões / 5h do simulado de 06/12, 100 questões novas — sem reaproveitar 29/11 nem 06/12 —, gabarito equilibrado, import idempotente; Curador confere antes de importar.
@@ -70,12 +70,15 @@ Saiu da fila: backup/restore (item 0, resolvido e verificado em 30/11) e o ciclo
 11. **P0 · Realinhamento do cronograma desde o início de cada matéria (a partir de 04/12)** — Engenheiro — 04/12.
     Aceite: `28/11` a `03/12` preservados no histórico sem tocar em `day_progress`; a partir de `04/12` até `23/01`, cada disciplina reinicia do seu tópico inicial `[0]` em ordem sequencial do código (sem o item 15 de Municipal excluído pelo Edital 03/2026); `lessons` e `lesson_questions` no Neon de `04/12` a `12/12` realinhadas para bater 100% com o novo `data.js`, mantendo jurisprudência verificada pelo Curador (ou lacuna declarada).
     Não pode quebrar: `day_progress` de 28/11, canal admin, Guia da FUNDATEC, Calendário.
-    Estado (03/12): aprovado pelo Orquestrador após pedido da Mariana; despachado ao Engenheiro.
+    Estado (03/12): **fechado** no deploy `kw9kjgt2k` (`e20a7c4`). `topicos.json` sem o item 15 de Municipal, `gen_plano.py`/`data.js` reiniciando em `[0]` a partir de 04/12 (28/11–03/12 preservados), aulas de 04/12–12/12 realinhadas no Neon com idempotência conferida e dados da Mariana intactos (`users=1`, `day_progress=1` em 28/11, `study_sessions=0`). QA acionado pós-deploy; cartão `96006523` movido para `done` e Mariana avisada no canal.
 
 12. **P1 · Calendário maior para ler as matérias** — UX (spec pronta em `spec-calendario-maior.md`) e Engenheiro — após fechar os dois P0s (04/12 e 06/12).
     Aceite: conforme `/var/lib/openbot/OpenBot/Shared/planos-procuradoria/spec-calendario-maior.md` (células ≥88×108 px em `.cal-scroll` isolado no 390 px, ≥124 px no 768 px, `.view.is-cal` até 1360 px e ≥142 px no desktop mantendo Lista em 1020 px; `d.foco` sem truncamento; `.cal-flags` sem colisão Hoje/REV; claro/escuro por tokens com contraste ≥4,5:1; impressão A4 com matérias e REV; usar `d.simulado.questoes`/`d.simulado.tempo` dinâmicos em vez de fixar `50q`/`2h30`).
     Não pode quebrar: alternância Lista/Calendário, folha do dia, Guia da FUNDATEC, canal admin.
     Estado (03/12): spec pronta em `spec-calendario-maior.md`; despachado ao Engenheiro para o próximo lote de UI após os P0s.
+
+13. **P1 · Campo de observações direto na tela em cada dia (pedido da Mariana, 03/12)** — UX e Engenheiro — fila após o calendário maior (cartão `9edd95db` em `todo`).
+14. **P2 · Botão para enviar PDF no chat "Fale com o Prumo" (pedido da Mariana, 03/12)** — UX e Engenheiro — fila após o campo de observações (cartão `1cc58777` em `todo`; aguardando confirmação da Mariana sobre o tipo de PDF para definir limite e armazenamento).
 
 10. **P1 · Lote de UI da auditoria de 01/12 (5 ajustes)** — UX (spec pronta em 01/12) e Engenheiro — implementar e testar 01/12; deploy até 02/12, antes do simulado de 06/12.
     Auditoria de 01/12: build do deploy servido local, conta admin de teste com 1 concurso, 360/390/768 nos dois temas. Contraste sem falha; alvos ≥48 px, exceto "Sair" (46×48). Achados, por impacto no estudo:
