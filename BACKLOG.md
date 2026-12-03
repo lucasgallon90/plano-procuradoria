@@ -6,7 +6,7 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 
 1. **P0 · Simulado de 06/12 (atualizado para 100 questões e 5h)** — Engenheiro (código + 100 questões inéditas na distribuição do edital) e Curador (base legal e gabarito) — arquivo ao Orquestrador até 04/12 20:00; no ar até 05/12 20:00. Nada reaproveitado de 29/11; conferência jurídica antes de liberar.
 2. **P0 · Realinhamento do cronograma desde o início de cada matéria (a partir de 04/12)** — Engenheiro — preservar 28/11–03/12 no histórico e progresso, reiniciar os ponteiros em 04/12 a partir do tópico inicial de cada disciplina em ordem fiel ao código, remover o item 15 de Municipal excluído pela retificação 03/2026 e alinhar as aulas importadas no Neon (04/12–12/12) aos novos tópicos.
-3. **P1 · Calendário maior para ler as matérias** — UX (spec de layout e tipografia em 390/768/desktop, claro/escuro) e Engenheiro — próximo lote de UI após spec.
+3. **P1 · Calendário maior para ler as matérias** — UX (spec pronta em `spec-calendario-maior.md`, 03/12) e Engenheiro — próximo lote de UI após os P0s de 04/12 e 06/12.
 4. **P0 · Aulas de 07/12 a 13/12 no ar** — Engenheiro — 07–12/12 já importadas em 01–02/12 (serão realinhadas ao novo plano de 04/12); 13/12 é simulado (100 questões em 5h).
 5. **P1 · Canal em tempo real** — fechado em 02/12. Após o teste sem entrega, o alias foi conferido (`pib6b657i`) e a causa era o runtime congelar o `notify` depois do `res.end`. Correção mínima publicada no deploy `pcord9egu` (`c803db2`, 17:26 BRT): o aviso roda antes do 201. POST real de 20:27Z (`c093dabd-32e9-4b63-87cc-8db357c35112`) voltou 201 em 2,24 s e a entrega chegou ao OpenBot às 20:27:29Z, com a rotina concluída às 20:27:54Z. Conta de teste apagada; Mariana com 11 mensagens e 2 pedidos.
 6. **P1 · Dívidas pequenas** — reimport de 28/11 (8 links oficiais), badge e caderno após encerrar o simulado, aviso de simulado aberto sem resposta.
@@ -72,10 +72,10 @@ Saiu da fila: backup/restore (item 0, resolvido e verificado em 30/11) e o ciclo
     Não pode quebrar: `day_progress` de 28/11, canal admin, Guia da FUNDATEC, Calendário.
     Estado (03/12): aprovado pelo Orquestrador após pedido da Mariana; despachado ao Engenheiro.
 
-12. **P1 · Calendário maior para ler as matérias** — UX (spec) e Engenheiro — após spec do UX.
-    Aceite: células e layout do calendário ampliados para exibir com clareza as matérias/disciplinas do dia em 390 px, 768 px e desktop (nos temas claro e escuro, impressão mantida, alvos ≥48 px, sem quebra de layout).
+12. **P1 · Calendário maior para ler as matérias** — UX (spec pronta em `spec-calendario-maior.md`) e Engenheiro — após fechar os dois P0s (04/12 e 06/12).
+    Aceite: conforme `/var/lib/openbot/OpenBot/Shared/planos-procuradoria/spec-calendario-maior.md` (células ≥88×108 px em `.cal-scroll` isolado no 390 px, ≥124 px no 768 px, `.view.is-cal` até 1360 px e ≥142 px no desktop mantendo Lista em 1020 px; `d.foco` sem truncamento; `.cal-flags` sem colisão Hoje/REV; claro/escuro por tokens com contraste ≥4,5:1; impressão A4 com matérias e REV; usar `d.simulado.questoes`/`d.simulado.tempo` dinâmicos em vez de fixar `50q`/`2h30`).
     Não pode quebrar: alternância Lista/Calendário, folha do dia, Guia da FUNDATEC, canal admin.
-    Estado (03/12): pedido da Mariana em andamento (`doing`); spec solicitada ao UX.
+    Estado (03/12): spec pronta em `spec-calendario-maior.md`; despachado ao Engenheiro para o próximo lote de UI após os P0s.
 
 10. **P1 · Lote de UI da auditoria de 01/12 (5 ajustes)** — UX (spec pronta em 01/12) e Engenheiro — implementar e testar 01/12; deploy até 02/12, antes do simulado de 06/12.
     Auditoria de 01/12: build do deploy servido local, conta admin de teste com 1 concurso, 360/390/768 nos dois temas. Contraste sem falha; alvos ≥48 px, exceto "Sair" (46×48). Achados, por impacto no estudo:
