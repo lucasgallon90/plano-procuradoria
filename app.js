@@ -258,8 +258,14 @@
     progresso: ["Desempenho", "Onde você está"],
     novidades: ["Novidades", "Backlog e o que já entrou"],
     aula: ["Aula", "Conteúdo do dia"],
-    simulado: ["Simulado", "50 questões em 2h30"],
+    simulado: ["Simulado", "Prova cronometrada"],
   };
+
+  function simMeta(date) {
+    const d = dayByDate(date);
+    const s = d && d.simulado ? d.simulado : null;
+    return { questoes: (s && s.questoes) || 50, tempo: (s && s.tempo) || 150 };
+  }
 
   function go(name) {
     viewName = name;
@@ -269,7 +275,12 @@
       b.classList.toggle("is-active", on);
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
-    setTitle(NAV[name][0], NAV[name][1]);
+    if (name === "simulado" && SIM_DATE) {
+      const m = simMeta(SIM_DATE);
+      setTitle(NAV.simulado[0], m.questoes + " questões em " + hmLabel(m.tempo));
+    } else {
+      setTitle(NAV[name][0], NAV[name][1]);
+    }
     if (name !== "simulado") setSimTopbar(false);
     (VIEWS[name] || VIEWS.hoje)();
     closeMenu();
@@ -838,7 +849,10 @@
     if (d.kind === "prova") return md + ", dia da prova objetiva.";
     if (d.kind === "descanso") return md + ", descanso e balanço.";
     if (d.kind === "simulado") {
-      return md + ", simulado" + (d.revisao15 ? " e revisão de 15 dias" : "") + ", 2 horas e 30 minutos.";
+      const mins = (d.simulado && d.simulado.tempo) || 150;
+      const h = Math.floor(mins / 60), m = mins % 60;
+      const dur = (h ? h + (h === 1 ? " hora" : " horas") : "") + (m ? (h ? " e " : "") + m + " minutos" : "");
+      return md + ", simulado" + (d.revisao15 ? " e revisão de 15 dias" : "") + ", " + dur + ".";
     }
     const discs = [...new Set((d.foco || []).map(pretty))].join(" e ");
     return md + ', aula de ' + discs + ', "' + d.titulo + '", ' + d.blocks.length + " blocos, " + minTotal(d) +
@@ -1759,7 +1773,7 @@
         return '<div class="disc-row"><div><div class="name">' + esc(n) + '</div><div class="bar"><i style="width:' + p + '%"></i></div></div><div class="num">' + p + "%</div></div>";
       }).join("") +
       '<div class="section-head"><h2>Simulados</h2></div>' +
-      (sims.length ? sims.map((d) => '<div class="err-item"><div class="top"><strong>' + br(d.data) + '</strong><span class="pill brand">' + S.sim[d.data] + "/50</span></div></div>").join("")
+      (sims.length ? sims.map((d) => '<div class="err-item"><div class="top"><strong>' + br(d.data) + '</strong><span class="pill brand">' + S.sim[d.data] + "/" + ((d.simulado && d.simulado.questoes) || 50) + "</span></div></div>").join("")
         : '<p class="muted">Nenhum placar registrado. Nos domingos, abra o dia e clique em “Registrar placar”.</p>') +
       '<div class="section-head"><h2>Aulas</h2></div>' +
       (lessonRows.length ? lessonRows.map((date) => {
@@ -1770,6 +1784,7 @@
   };
 
 const BACKLOG = [
+    { s: "done", w: "Hoje", t: "Simulado de 100 questões e matérias do início", d: "A partir de 06/12, os simulados seguem a prova real (100 questões em 5h); de 04/12 em diante, todas as disciplinas recomeçam pelo tópico inicial." },
     { s: "done", w: "Hoje", t: "Guia de estudo prioritário da FUNDATEC", d: "Top 15 assuntos, incidência por disciplina, subtemas, lei seca e jurisprudência em rascunho, mapa das 80 questões e impressão completa." },
     { s: "done", w: "Hoje", t: "Acompanhe o andamento dos pedidos", d: "Cada pedido mostra as etapas com data e hora na folha, do pedido recebido ao no ar." },
     { s: "done", w: "Hoje", t: "Cronograma em calendário", d: "Veja o mês inteiro, com a meta de cada dia, navegação por teclado e impressão do mês; a lista continua sendo o padrão." },
@@ -2006,7 +2021,7 @@ const BACKLOG = [
   const LETTERS = ["A", "B", "C", "D"];
 
   function simRemaining() {
-    if (!S.timer || S.timer.k !== "sim:" + SIM_DATE) return 150 * 60;
+    if (!S.timer || S.timer.k !== "sim:" + SIM_DATE) return simMeta(SIM_DATE).tempo * 60;
     return Math.max(0, Math.ceil((S.timer.end - Date.now()) / 1000));
   }
 
@@ -2073,7 +2088,7 @@ const BACKLOG = [
 
     if (!data.finished) {
       const timer = S.timer;
-      if (!timer || timer.k !== "sim:" + date) startTimer("sim:" + date, 150);
+      if (!timer || timer.k !== "sim:" + date) startTimer("sim:" + date, simMeta(date).tempo);
       const first = data.questions.findIndex((q) => !q.answered);
       SIM_UI.index = first >= 0 ? first : 0;
     }
@@ -2156,7 +2171,8 @@ const BACKLOG = [
     }
     SIM_UI.finishing = true;
     const start = S.timer && S.timer.k === "sim:" + SIM_DATE && S.timer.start ? S.timer.start : Date.now();
-    const seconds = Math.max(0, Math.min(9000, Math.round((Date.now() - start) / 1000)));
+    const maxSec = simMeta(SIM_DATE).tempo * 60;
+    const seconds = Math.max(0, Math.min(maxSec, Math.round((Date.now() - start) / 1000)));
     try {
       const r = await fetch(api("/api/app?action=sim-finish"), {
         method: "POST",
@@ -2228,9 +2244,10 @@ const BACKLOG = [
         "</details>";
     }).join("");
 
+    const expected = simMeta(SIM_DATE).questoes;
     return '<div class="sim-result"><p class="kicker">Resultado do simulado · ' + br(SIM_DATE) + "</p>" +
       "<h1>" + hits + " de " + total + " · " + pct + "%</h1>" +
-      '<p class="lesson-sub">' + (SIM.questions.length < 50 ? "Parcial: " + SIM.questions.length + " de 50 questões publicadas. " : "") +
+      '<p class="lesson-sub">' + (SIM.questions.length < expected ? "Parcial: " + SIM.questions.length + " de " + expected + " questões publicadas. " : "") +
       (SIM.autoFinished ? "Tempo esgotado — corrigido automaticamente. " : "") +
       "Placar por disciplina e correção abaixo.</p>" +
       (rows ? '<div class="dist-wrap sim-breakdown"><table class="dist"><thead><tr><th>Disciplina</th><th>Acertos</th></tr></thead><tbody>' + rows + "</tbody></table></div>" : "") +
@@ -2248,10 +2265,12 @@ const BACKLOG = [
     if (!SIM.prepared) {
       setSimTopbar(false);
       const day = dayByDate(SIM.date);
+      const expected = simMeta(SIM.date).questoes;
       view.innerHTML = '<button class="btn ghost lesson-back" data-nav="hoje">← Hoje</button>' +
         '<div class="card lesson-empty"><p class="kicker">Simulado em preparação</p>' +
         "<h2>" + esc(day ? day.titulo : "Simulado de domingo") + "</h2>" +
-        '<p class="b-text">As 50 questões ainda não foram publicadas. Previsão: até 29/11, 07:30 (BRT).</p>' +
+        '<p class="b-text">As ' + expected + ' questões ainda não foram publicadas.' +
+        (SIM.date === "2026-11-29" ? " Previsão: até 29/11, 07:30 (BRT)." : "") + "</p>" +
         '<button class="btn" data-nav="hoje">Voltar para Hoje</button></div>';
       return;
     }
@@ -2262,13 +2281,14 @@ const BACKLOG = [
     }
 
     const day = dayByDate(SIM_DATE);
+    const expected = simMeta(SIM_DATE).questoes;
     const answered = SIM.questions.filter((q) => q.answered).length;
     const remaining = simRemaining();
     setSimTopbar(true);
     view.innerHTML = '<div class="sim-head-view"><button class="btn ghost lesson-back" data-nav="hoje">← Hoje</button>' +
       '<div class="sim-top"><div><p class="kicker">Simulado · ' + br(SIM_DATE) + "</p>" +
       "<h1>" + esc(day ? day.titulo : "Simulado de domingo") + "</h1>" +
-      '<p class="lesson-sub">' + (SIM.questions.length < 50 ? "Parcial: " + SIM.questions.length + " de 50 questões. " : "") +
+      '<p class="lesson-sub">' + (SIM.questions.length < expected ? "Parcial: " + SIM.questions.length + " de " + expected + " questões. " : "") +
       "Uma por vez. A resposta é salva ao tocar na alternativa.</p></div>" +
       '<div class="sim-timer"><span id="simCount">' + answered + "/" + SIM.questions.length + "</span></div></div></div>" +
       '<div id="simNav">' + simNavHTML() + "</div>" +
@@ -2346,11 +2366,12 @@ const BACKLOG = [
   function queueSim(date, defer=false) {
     if (!date || typeof S.sim[date] !== "number") return;
     const ts = Date.now();
+    const expected = simMeta(date).questoes;
     S.ts.sims[date] = ts;
     save();
     enqueue({
       key: "sim:" + (CONC.active || CAXIAS) + ":" + date, url: api("/api/app?action=sims"), method: "POST",
-      body: { date: date, hits: S.sim[date], total: 50, seconds: 0, updated_at: new Date(ts).toISOString() },
+      body: { date: date, hits: S.sim[date], total: expected, seconds: 0, updated_at: new Date(ts).toISOString() },
     }, defer);
   }
 
@@ -2600,9 +2621,10 @@ const BACKLOG = [
     if (t.dataset.timer) return startTimer(t.dataset.timer, parseInt(t.dataset.min, 10));
     if (t.dataset.simstart) return openSimulado(t.dataset.simstart);
     if (t.dataset.score) {
-      const v = prompt("Acertos de 0 a 50:");
+      const expected = simMeta(t.dataset.score).questoes;
+      const v = prompt("Acertos de 0 a " + expected + ":");
       if (v === null) return;
-      S.sim[t.dataset.score] = Math.max(0, Math.min(50, parseInt(v, 10) || 0));
+      S.sim[t.dataset.score] = Math.max(0, Math.min(expected, parseInt(v, 10) || 0));
       save(); queueSim(t.dataset.score); return;
     }
     if (t.dataset.del) {
