@@ -281,6 +281,7 @@
     } else {
       setTitle(NAV[name][0], NAV[name][1]);
     }
+    view.classList.toggle("is-cal", name === "cronograma" && CAL.mode === "calendar");
     if (name !== "simulado") setSimTopbar(false);
     (VIEWS[name] || VIEWS.hoje)();
     closeMenu();
@@ -830,32 +831,45 @@
   const calType = (d) => (d.kind === "simulado" ? "Simulado" : d.kind === "prova" ? "Prova" : d.kind === "descanso" ? "Descanso" : "Aula");
   const calIcon = (d) => (d.kind === "simulado" ? calIc.play : d.kind === "prova" ? calIc.flag : d.kind === "descanso" ? calIc.moon : calIc.book);
 
-  function calLoadText(d) {
-    const mins = minTotal(d);
-    if (d.kind === "simulado") return hmLabel((d.simulado && d.simulado.tempo) || 150);
-    if (d.kind === "prova") return "PROVA";
-    if (d.kind === "descanso") return "DESC";
-    return d.blocks.length + "b · " + mins + "m";
+  function calDiscsHTML(d) {
+    if (d.kind === "simulado") return '<span class="cal-disc-line">Simulado completo</span>';
+    if (d.kind === "prova") return '<span class="cal-disc-line">Dia da prova objetiva</span>';
+    if (d.kind === "descanso") return '<span class="cal-disc-line">Descanso e balanço</span>';
+    const discs = [...new Set((d.foco || []).map(pretty))];
+    let html = discs.map((x) => '<span class="cal-disc-line">' + esc(x) + "</span>").join("");
+    if (String(d.titulo || "").toLowerCase().includes("revisão da semana")) {
+      html += '<span class="cal-disc-extra">+ rev. semana</span>';
+    }
+    return html;
   }
-  function calMetaText(d) {
+  function calMetaParts(d) {
     const mins = minTotal(d);
-    if (d.kind === "simulado") return hmLabel((d.simulado && d.simulado.tempo) || 150) + " · " + d.blocks.length + " blocos";
-    if (d.kind === "prova") return "Dia da prova";
-    if (d.kind === "descanso") return d.blocks.length + " blocos · " + mins + " min";
-    return d.blocks.length + " blocos · " + mins + " min";
+    if (d.kind === "simulado") {
+      const m = (d.simulado && d.simulado.tempo) || 150;
+      const q = (d.simulado && d.simulado.questoes) || 50;
+      const t = hmLabel(m);
+      return { short: t + " · " + q + "q", long: t + " · " + q + " questões" };
+    }
+    if (d.kind === "prova") return { short: "Prova real", long: "Prova real" };
+    return { short: d.blocks.length + "b · " + mins + "m", long: d.blocks.length + " blocos · " + mins + " min" };
+  }
+  function calMetaHTML(d) {
+    const p = calMetaParts(d);
+    return '<span class="cal-meta-short">' + esc(p.short) + '</span><span class="cal-meta-long">' + esc(p.long) + "</span>";
   }
   function calAria(d) {
     const md = new Date(d.data + "T00:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
     if (d.kind === "prova") return md + ", dia da prova objetiva.";
-    if (d.kind === "descanso") return md + ", descanso e balanço.";
+    if (d.kind === "descanso") return md + ", descanso e balanço, " + d.blocks.length + " blocos, " + minTotal(d) + " minutos.";
     if (d.kind === "simulado") {
       const mins = (d.simulado && d.simulado.tempo) || 150;
+      const q = (d.simulado && d.simulado.questoes) || 50;
       const h = Math.floor(mins / 60), m = mins % 60;
       const dur = (h ? h + (h === 1 ? " hora" : " horas") : "") + (m ? (h ? " e " : "") + m + " minutos" : "");
-      return md + ", simulado" + (d.revisao15 ? " e revisão de 15 dias" : "") + ", " + dur + ".";
+      return md + ", simulado, " + q + " questões, " + dur + (d.revisao15 ? ", com revisão de 15 dias" : "") + ".";
     }
     const discs = [...new Set((d.foco || []).map(pretty))].join(" e ");
-    return md + ', aula de ' + discs + ', "' + d.titulo + '", ' + d.blocks.length + " blocos, " + minTotal(d) +
+    return md + ", aula de " + discs + ", " + d.blocks.length + " blocos, " + minTotal(d) +
       " minutos, " + doneCount(d) + " concluídos" + (d.revisao15 ? ", com revisão de 15 dias" : "") + ".";
   }
 
@@ -885,7 +899,11 @@
     const [y, m] = CAL.month.split("-").map(Number);
     const first = new Date(y, m - 1, 1);
     const start = new Date(y, m - 1, 1 - first.getDay());
-    let html = '<div class="cal-dows" aria-hidden="true">' + CAL_DOW.map((x) => "<span>" + x + "</span>").join("") + "</div>";
+    let html = '<div class="cal-pan" aria-label="Navegação horizontal do calendário">' +
+      '<button class="btn cal-pan-btn" type="button" data-cal-pan="start" aria-label="Mostrar início da semana, domingo a quarta">‹ Início (DOM–QUA)</button>' +
+      '<button class="btn cal-pan-btn" type="button" data-cal-pan="end" aria-label="Mostrar fim da semana, quinta a sábado">Fim (QUI–SÁB) ›</button></div>';
+    html += '<div class="cal-scroll" id="calScroll">';
+    html += '<div class="cal-dows" aria-hidden="true">' + CAL_DOW.map((x) => "<span>" + x + "</span>").join("") + "</div>";
     html += '<div class="cal-grid" id="calGrid" aria-labelledby="calTitle">';
     for (let i = 0; i < 42; i++) {
       const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
@@ -893,7 +911,7 @@
       if (dt.getMonth() !== m - 1) { html += '<div class="cal-cell cal-empty" aria-hidden="true"></div>'; continue; }
       const d = dayByDate(key);
       if (!d) {
-        html += '<div class="cal-cell cal-mute" aria-label="Sem aula"><span class="cal-num">' + dt.getDate() + '</span><span class="cal-sr">Sem aula</span></div>';
+        html += '<div class="cal-cell cal-mute" aria-label="Sem aula"><span class="cal-cell-top"><span class="cal-num">' + dt.getDate() + '</span></span><span class="cal-sr">Sem aula</span></div>';
         continue;
       }
       const done = isDayDone(d);
@@ -906,18 +924,19 @@
       html += '<button type="button" class="' + cls + '" data-open="' + key + '" data-cal-date="' + key + '"' +
         ' tabindex="' + (key === CAL.focus ? "0" : "-1") + '" aria-label="' + esc(calAria(d)) + '"' +
         (isToday ? ' aria-current="date"' : "") + ">" +
-        '<span class="cal-num">' + dt.getDate() + "</span>" +
-        '<span class="cal-body"><span class="cal-ico">' + calIcon(d) + '</span><span class="cal-load">' + esc(calLoadText(d)) + "</span></span>" +
-        (rev ? '<span class="cal-rev" aria-hidden="true">' + calIc.dot + '<em>REV</em></span>' : "") +
+        '<span class="cal-cell-top"><span class="cal-num">' + dt.getDate() + "</span>" +
+        '<span class="cal-flags">' +
+        (isToday ? '<span class="cal-hoje" aria-hidden="true">Hoje</span>' : "") +
+        (rev ? '<span class="cal-rev" aria-hidden="true">' + calIc.dot + "<em>REV</em></span>" : "") +
+        "</span></span>" +
         '<span class="cal-badge">' + calType(d) + "</span>" +
-        '<span class="cal-meta">' + esc(calMetaText(d)) + "</span>" +
-        '<span class="cal-name">' + esc(d.titulo) + "</span>" +
+        '<span class="cal-discs">' + calDiscsHTML(d) + "</span>" +
+        '<span class="cal-meta">' + calMetaHTML(d) + "</span>" +
         (done ? '<span class="cal-done" aria-hidden="true">' + calIc.check + "</span>" : "") +
         (partial ? '<span class="cal-partial" style="width:' + pct + '%" aria-hidden="true"></span>' : "") +
-        (isToday ? '<span class="cal-hoje" aria-hidden="true">Hoje</span>' : "") +
         "</button>";
     }
-    html += "</div>";
+    html += "</div></div>";
     return html;
   }
 
@@ -956,7 +975,39 @@
     return html;
   }
 
+  function updateCalPanState() {
+    const sc = $("#calScroll");
+    if (!sc) return;
+    const bStart = document.querySelector('[data-cal-pan="start"]');
+    const bEnd = document.querySelector('[data-cal-pan="end"]');
+    const max = Math.max(0, sc.scrollWidth - sc.clientWidth);
+    if (bStart) bStart.setAttribute("aria-pressed", sc.scrollLeft <= 8 ? "true" : "false");
+    if (bEnd) bEnd.setAttribute("aria-pressed", max > 0 && sc.scrollLeft >= max - 8 ? "true" : "false");
+  }
+
+  function calPan(dir) {
+    const sc = $("#calScroll");
+    if (!sc) return;
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const left = dir === "end" ? sc.scrollWidth : 0;
+    sc.scrollTo({ left, behavior: reduce ? "auto" : "smooth" });
+    setTimeout(updateCalPanState, reduce ? 0 : 280);
+  }
+
+  function centerCalCell(isoStr) {
+    if (!isoStr || window.innerWidth >= 768) return;
+    const btn = document.querySelector('button[data-cal-date="' + isoStr + '"]');
+    if (!btn) return;
+    btn.scrollIntoView({ block: "nearest", inline: "center" });
+    updateCalPanState();
+  }
+
   function bindCalGrid() {
+    const sc = $("#calScroll");
+    if (sc) {
+      sc.addEventListener("scroll", updateCalPanState, { passive: true });
+      updateCalPanState();
+    }
     const grid = $("#calGrid");
     if (!grid) return;
     grid.addEventListener("keydown", (e) => {
@@ -995,7 +1046,8 @@
     CAL.focus = isoStr;
     calSave();
     btn.focus({ preventScroll: true });
-    btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+    btn.scrollIntoView({ block: "nearest", inline: window.innerWidth < 768 ? "center" : "nearest" });
+    updateCalPanState();
   }
 
   function refreshCalendar(focusIso) {
@@ -1037,6 +1089,7 @@
     }
     CAL.mode = mode;
     calSave();
+    view.classList.toggle("is-cal", viewName === "cronograma" && CAL.mode === "calendar");
     VIEWS.cronograma();
     if (mode === "list") {
       const y = CAL.listScroll;
@@ -1069,8 +1122,22 @@
       const key = iso(dt);
       const d = dayByDate(key);
       if (!d) { html += '<div class="cp-cell cp-mute"><b>' + dt.getDate() + "</b></div>"; continue; }
-      html += '<div class="cp-cell"><b>' + dt.getDate() + "</b><span>" + calType(d) + "</span><span>" + esc(calMetaText(d)) + "</span>" +
-        (key === CAL.today ? "<em>Hoje</em>" : "") + (isDayDone(d) ? "<em>Concluído</em>" : "") + "</div>";
+      let subj = "";
+      if (d.kind === "simulado") {
+        const q = (d.simulado && d.simulado.questoes) || 50;
+        subj = "Simulado " + q + "q";
+      } else if (d.kind === "plano") {
+        const discs = [...new Set((d.foco || []).map(pretty))];
+        subj = discs.join(" · ") + (String(d.titulo || "").toLowerCase().includes("revisão da semana") ? " · rev. semana" : "");
+      } else {
+        subj = d.titulo;
+      }
+      html += '<div class="cp-cell"><b>' + dt.getDate() + "</b>" +
+        '<strong class="cp-subj">' + esc(subj) + "</strong>" +
+        '<span class="cp-meta">' + esc(calMetaParts(d).long) + "</span>" +
+        (key === CAL.today ? "<em>Hoje</em>" : "") +
+        (d.revisao15 ? "<em>REV 15d</em>" : "") +
+        (isDayDone(d) ? "<em>Concluído</em>" : "") + "</div>";
     }
     html += "</div>";
     return html;
@@ -1098,9 +1165,11 @@
 
   VIEWS.cronograma = function () {
     ensureCal();
+    view.classList.toggle("is-cal", viewName === "cronograma" && CAL.mode === "calendar");
     if (CAL.mode === "calendar") {
       view.innerHTML = cronHeadHTML() + '<div id="calWrap">' + calBodyHTML() + "</div>";
       bindCalGrid();
+      centerCalCell(CAL.focus);
       updateAgentFab();
       return;
     }
@@ -1784,6 +1853,7 @@
   };
 
 const BACKLOG = [
+    { s: "done", w: "Hoje", t: "Calendário maior com matérias visíveis", d: "Células ampliadas no celular, tablet e desktop mostrando as matérias do dia sem cortar, selos sem sobreposição e impressão mensal completa." },
     { s: "done", w: "Hoje", t: "Simulado de 100 questões e matérias do início", d: "A partir de 06/12, os simulados seguem a prova real (100 questões em 5h); de 04/12 em diante, todas as disciplinas recomeçam pelo tópico inicial." },
     { s: "done", w: "Hoje", t: "Guia de estudo prioritário da FUNDATEC", d: "Top 15 assuntos, incidência por disciplina, subtemas, lei seca e jurisprudência em rascunho, mapa das 80 questões e impressão completa." },
     { s: "done", w: "Hoje", t: "Acompanhe o andamento dos pedidos", d: "Cada pedido mostra as etapas com data e hora na folha, do pedido recebido ao no ar." },
@@ -2536,7 +2606,7 @@ const BACKLOG = [
 
   /* ---------------- events ---------------- */
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close],[data-lesson],[data-read-section],[data-lesson-jump],[data-q-choice],[data-answer],[data-next-q],[data-retry-wrong],[data-sim-choice],[data-sim-prev],[data-sim-next],[data-sim-jump],[data-sim-finish],[data-conc-open],[data-conc-close],[data-conc-pick],[data-cal-mode],[data-cal-prev],[data-cal-next],[data-cal-today],[data-cal-print],[data-guide-open],[data-guide-back],[data-guide-retry],[data-guide-clear],[data-guide-print],[data-guide-jump]");
+    const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close],[data-lesson],[data-read-section],[data-lesson-jump],[data-q-choice],[data-answer],[data-next-q],[data-retry-wrong],[data-sim-choice],[data-sim-prev],[data-sim-next],[data-sim-jump],[data-sim-finish],[data-conc-open],[data-conc-close],[data-conc-pick],[data-cal-mode],[data-cal-prev],[data-cal-next],[data-cal-today],[data-cal-print],[data-cal-pan],[data-guide-open],[data-guide-back],[data-guide-retry],[data-guide-clear],[data-guide-print],[data-guide-jump]");
     if (!t) return;
 
     if (t.dataset.guideOpen) return openGuide();
@@ -2569,6 +2639,7 @@ const BACKLOG = [
     if (t.dataset.calNext) return calChangeMonth(1);
     if (t.dataset.calToday) return calGoToday();
     if (t.dataset.calPrint) return printCalendar();
+    if (t.dataset.calPan) return calPan(t.dataset.calPan);
 
     if (t.dataset.lesson) return openLesson(t.dataset.lesson);
     if (t.dataset.readSection) return toggleSection(t.dataset.readSection);
