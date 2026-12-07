@@ -2,7 +2,17 @@
 
 Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.app (login por e-mail e senha).
 
-## Prioridade da semana — 30/11 a 06/12
+## Prioridade da semana — 07/12 a 13/12
+
+1. **P0 · Simulado de 13/12 (100 questões em 5h)** — Engenheiro (conteúdo) e Curador (conferência jurídica) — arquivo até 12/12 06:00, no ar até 12/12 20:00. Mesma distribuição do Edital 02/2026 do simulado de 06/12, 100 questões inéditas, gabarito equilibrado e import idempotente (item 9 abaixo).
+2. **P0 · Aulas de 07/12 a 12/12 no ar** — Engenheiro — 07/12 a 12/12 já importadas no Neon; 13/12 é simulado, não aula. Conferir que cada dia abre com o plano realinhado e sem quebrar o progresso.
+3. **P1 · Calendário maior em produção** — QA e Engenheiro — publicado em 04/12 06:00 BRT (`calendario-maior-04/12`, commit da main `a7c0049`); falta a conferência pós-deploy no QA e fechar o cartão `5dc3687b` (hoje em `doing`).
+4. **P1 · Campo de observações por dia (pedido da Mariana, 03/12)** — UX e Engenheiro — spec pedida ao UX em 07/12; despacho ao Engenheiro só depois da spec (item 13 abaixo).
+5. **P1 · Reimports pendentes de 28/11 e 30/11** — Engenheiro — 28/11 com os 8 links oficiais do Curador e 30/11 com a jornada de 42h; import idempotente, sem deploy de feature.
+6. **P2 · Botão de PDF no "Fale com o Prumo" (pedido da Mariana, 03/12)** — UX e Engenheiro — aguardando a Mariana definir o tipo de PDF, o limite e onde guardar (item 14 abaixo).
+7. **P2 · QA de regressão da semana** — QA — sem tocar em `day_progress`, `wrong_answers` ou `study_sessions`.
+
+## Prioridade da semana — 30/11 a 06/12 (semana anterior)
 
 1. **P0 · Simulado de 06/12 (atualizado para 100 questões e 5h)** — **fechado em 03/12** (`kw9kjgt2k`, `e20a7c4` + import duplo de `conteudo/2026-12-06.json` no Neon): 100 questões inéditas na distribuição do Edital 02/2026, auditadas pelo Curador (4 correções aplicadas antes do import), 29/11 preservado (50q) e Mariana avisada no canal (cartão em `done`).
 2. **P0 · Realinhamento do cronograma desde o início de cada matéria (a partir de 04/12)** — **fechado em 03/12** (`kw9kjgt2k`, `e20a7c4`): 28/11–03/12 preservados, ponteiros reiniciados em `[0]` a partir de 04/12, item 15 de Municipal excluído, aulas de 04/12–12/12 realinhadas no Neon e Mariana avisada no canal (cartão em `done`).
@@ -75,7 +85,8 @@ Saiu da fila: backup/restore (item 0, resolvido e verificado em 30/11) e o ciclo
 12. **P1 · Calendário maior para ler as matérias** — UX (spec pronta em `spec-calendario-maior.md`) e Engenheiro — após fechar os dois P0s (04/12 e 06/12).
     Aceite: conforme `/var/lib/openbot/OpenBot/Shared/planos-procuradoria/spec-calendario-maior.md` (células ≥88×108 px em `.cal-scroll` isolado no 390 px, ≥124 px no 768 px, `.view.is-cal` até 1360 px e ≥142 px no desktop mantendo Lista em 1020 px; `d.foco` sem truncamento; `.cal-flags` sem colisão Hoje/REV; claro/escuro por tokens com contraste ≥4,5:1; impressão A4 com matérias e REV; usar `d.simulado.questoes`/`d.simulado.tempo` dinâmicos em vez de fixar `50q`/`2h30`).
     Não pode quebrar: alternância Lista/Calendário, folha do dia, Guia da FUNDATEC, canal admin.
-    Estado (03/12): implementado e testado localmente pelo Engenheiro (`a7c0049` na `main`: `.cal-scroll` + `.cal-pan`, `>=124 px` em 768 px, `.view.is-cal` 1360 px / `>=142 px` em 1024 px mantendo Lista em 1020 px, `d.foco` sem truncamento, `.cal-flags` sem colisão, impressão A4 com matérias e `d.simulado.questoes`/`tempo` dinâmicos; `CAL_MAIOR_RESULT: ALL_PASSED`). Publicação em produção, `deploy-log.md` e QA pós-deploy agendados na rotina `288188c4` para **04/12 06:00 BRT** (respeitando o limite diário após `reali-sim100-03/12`). Cartão `5dc3687b` segue em `doing` até entrar no ar.
+    Estado (03/12): implementado e testado localmente pelo Engenheiro (`a7c0049` na `main`: `.cal-scroll` + `.cal-pan`, `>=124 px` em 768 px, `.view.is-cal` 1360 px / `>=142 px` em 1024 px mantendo Lista em 1020 px, `d.foco` sem truncamento, `.cal-flags` sem colisão, impressão A4 com matérias e `d.simulado.questoes`/`tempo` dinâmicos; `CAL_MAIOR_RESULT: ALL_PASSED`).
+    Estado (07/12): **publicado em produção em 04/12 06:00 BRT** (`calendario-maior-04/12` no `deploy-log.md`, commit `feb45b5` registrado; código `a7c0049` na `main`). Falta a conferência pós-deploy do QA e mover o cartão `5dc3687b` para `done`.
 
 13. **P1 · Campo de observações direto na tela em cada dia (pedido da Mariana, 03/12)** — UX e Engenheiro — fila após o calendário maior (cartão `9edd95db` em `todo`).
 14. **P2 · Botão para enviar PDF no chat "Fale com o Prumo" (pedido da Mariana, 03/12)** — UX e Engenheiro — fila após o campo de observações (cartão `1cc58777` em `todo`; aguardando confirmação da Mariana sobre o tipo de PDF para definir limite e armazenamento).
