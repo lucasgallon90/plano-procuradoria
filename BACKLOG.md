@@ -7,7 +7,7 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 1. **P0 · Simulado de 13/12 (100 questões em 5h)** — Engenheiro (conteúdo) e Curador (conferência jurídica) — arquivo até 12/12 06:00, no ar até 12/12 20:00. Mesma distribuição do Edital 02/2026 do simulado de 06/12, 100 questões inéditas, gabarito equilibrado e import idempotente (item 9 abaixo).
 2. **P0 · Aulas de 07/12 a 12/12 no ar** — Engenheiro — 07/12 a 12/12 já importadas no Neon; 13/12 é simulado, não aula. Conferir que cada dia abre com o plano realinhado e sem quebrar o progresso.
 3. **P1 · Calendário maior em produção** — QA e Engenheiro — publicado em 04/12 06:00 BRT (`calendario-maior-04/12`, commit da main `a7c0049`); falta a conferência pós-deploy no QA e fechar o cartão `5dc3687b` (hoje em `doing`).
-4. **P1 · Campo de observações por dia (pedido da Mariana, 03/12)** — UX e Engenheiro — spec pedida ao UX em 07/12; despacho ao Engenheiro só depois da spec (item 13 abaixo).
+4. **P1 · Campo de observações por dia (pedido da Mariana, 03/12)** — UX e Engenheiro — **spec pronta em 07/12** (`spec-observacao-dia.md`, 13 critérios de aceite); despacho ao Engenheiro na próxima vaga (o limite de 1 tarefa/dia já foi usado pelo simulado de 13/12) (item 13 abaixo).
 5. **P1 · Reimports pendentes de 28/11 e 30/11** — Engenheiro — 28/11 com os 8 links oficiais do Curador e 30/11 com a jornada de 42h; import idempotente, sem deploy de feature.
 6. **P2 · Botão de PDF no "Fale com o Prumo" (pedido da Mariana, 03/12)** — UX e Engenheiro — aguardando a Mariana definir o tipo de PDF, o limite e onde guardar (item 14 abaixo).
 7. **P2 · QA de regressão da semana** — QA — sem tocar em `day_progress`, `wrong_answers` ou `study_sessions`.
@@ -89,6 +89,9 @@ Saiu da fila: backup/restore (item 0, resolvido e verificado em 30/11) e o ciclo
     Estado (07/12): **publicado em produção em 04/12 06:00 BRT** (`calendario-maior-04/12` no `deploy-log.md`, commit `feb45b5` registrado; código `a7c0049` na `main`). Falta a conferência pós-deploy do QA e mover o cartão `5dc3687b` para `done`.
 
 13. **P1 · Campo de observações direto na tela em cada dia (pedido da Mariana, 03/12)** — UX e Engenheiro — fila após o calendário maior (cartão `9edd95db` em `todo`).
+    Spec (07/12): `/var/lib/openbot/OpenBot/Shared/planos-procuradoria/spec-observacao-dia.md` — reaproveita o `textarea` e `day_progress.notes` já existentes; autosave com debounce de 800 ms, estados vazio/digitando/salvo/offline/erro, limite de 2.000 caracteres, 401 sem perder o texto, privacidade por conta e concurso, 390/768 nos dois temas, impressão como texto e 13 critérios de aceite.
+    Não pode quebrar: fluxo Hoje→aula→simulado→caderno, folha do dia (chips, marcação, check-in, impressão), Lista/Calendário, progresso da Mariana e canal "Fale com o Prumo".
+    Estado (07/12): spec recebida do UX; aguardando a próxima vaga de tarefa do Engenheiro (1 por dia).
 14. **P2 · Botão para enviar PDF no chat "Fale com o Prumo" (pedido da Mariana, 03/12)** — UX e Engenheiro — fila após o campo de observações (cartão `1cc58777` em `todo`; aguardando confirmação da Mariana sobre o tipo de PDF para definir limite e armazenamento).
 
 10. **P1 · Lote de UI da auditoria de 01/12 (5 ajustes)** — UX (spec pronta em 01/12) e Engenheiro — implementar e testar 01/12; deploy até 02/12, antes do simulado de 06/12.
