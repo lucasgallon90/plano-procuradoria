@@ -4,6 +4,7 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 
 ## Prioridade da semana — 07/12 a 13/12
 
+0. **P0 · Recomeçar o cronograma na segunda 07/12 (pedido da Mariana, 06/12)** — Engenheiro — despachado em 08/12 (cartão `eb1e79fd` em `doing`): regerar 07/12 em diante a partir do tópico [0] de cada matéria, preservando 04/12–05/12 e o simulado de 06/12, mantendo a prova em 24/01/2027 e a cobertura do edital; sem deploy de código.
 1. **P0 · Simulado de 13/12 (100 questões em 5h)** — Engenheiro (conteúdo) e Curador (conferência jurídica) — arquivo até 12/12 06:00, no ar até 12/12 20:00. Mesma distribuição do Edital 02/2026 do simulado de 06/12, 100 questões inéditas, gabarito equilibrado e import idempotente (item 9 abaixo).
 2. **P0 · Aulas de 07/12 a 12/12 no ar** — Engenheiro — 07/12 a 12/12 já importadas no Neon; 13/12 é simulado, não aula. Conferir que cada dia abre com o plano realinhado e sem quebrar o progresso.
 3. **P1 · Calendário maior em produção** — QA e Engenheiro — publicado em 04/12 06:00 BRT (`calendario-maior-04/12`, commit da main `a7c0049`); falta a conferência pós-deploy no QA e fechar o cartão `5dc3687b` (hoje em `doing`).
