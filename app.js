@@ -1853,6 +1853,7 @@
   };
 
 const BACKLOG = [
+    { s: "done", w: "Hoje", t: "Cronograma recomeça na segunda 07/12", d: "Todas as matérias voltam ao primeiro tópico em 07/12; 04/12 e 05/12 ficam como histórico e o simulado de 06/12 não muda." },
     { s: "done", w: "Hoje", t: "Calendário maior com matérias visíveis", d: "Células ampliadas no celular, tablet e desktop mostrando as matérias do dia sem cortar, selos sem sobreposição e impressão mensal completa." },
     { s: "done", w: "Hoje", t: "Simulado de 100 questões e matérias do início", d: "A partir de 06/12, os simulados seguem a prova real (100 questões em 5h); de 04/12 em diante, todas as disciplinas recomeçam pelo tópico inicial." },
     { s: "done", w: "Hoje", t: "Guia de estudo prioritário da FUNDATEC", d: "Top 15 assuntos, incidência por disciplina, subtemas, lei seca e jurisprudência em rascunho, mapa das 80 questões e impressão completa." },
