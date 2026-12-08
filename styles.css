@@ -674,7 +674,7 @@ button.cal-cell{cursor:pointer}
   .cal-meta{font-size:11.5px}
 }
 @media (min-width:1280px){
-  .cal-dows,.cal-grid{gap:10px}
+  .cal-dows,.cal-grid{gap:6px}
   .cal-cell{min-height:150px}
   .cal-discs{font-size:13px}
 }
