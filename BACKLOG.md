@@ -96,6 +96,7 @@ Saiu da fila: backup/restore (item 0, resolvido e verificado em 30/11) e o ciclo
     Estado (07/12): spec recebida do UX; aguardando a próxima vaga de tarefa do Engenheiro (1 por dia).
     Estado (09/12): implementado e testado localmente pelo Engenheiro (debounce de 800 ms, rascunho por concurso e data, estados vazio/digitando/salvo/offline/401/erro, limite de 2.000 caracteres, contador com marcos acessíveis, impressão como texto); commit e deploy registrados no `deploy-log.md`.
 14. **P2 · Botão para enviar PDF no chat "Fale com o Prumo" (pedido da Mariana, 03/12)** — UX e Engenheiro — fila após o campo de observações (cartão `1cc58777` em `todo`; aguardando confirmação da Mariana sobre o tipo de PDF para definir limite e armazenamento).
+    Estado (09/12): decisão do Lucas (PDF até 10 MB, Blob privado, texto extraído no servidor) e spec do UX em `spec-pdf-chat.md`; código implementado, testado localmente e commitado na `main`. Deploy de feature agendado para 10/12 06:00 BRT (o de 09/12 foi usado pelo campo de observações), registrado no `deploy-log.md`.
 
 10. **P1 · Lote de UI da auditoria de 01/12 (5 ajustes)** — UX (spec pronta em 01/12) e Engenheiro — implementar e testar 01/12; deploy até 02/12, antes do simulado de 06/12.
     Auditoria de 01/12: build do deploy servido local, conta admin de teste com 1 concurso, 360/390/768 nos dois temas. Contraste sem falha; alvos ≥48 px, exceto "Sair" (46×48). Achados, por impacto no estudo:

@@ -16,22 +16,30 @@ export default async function handler(req, res) {
 
   const rows = older
     ? await sql`
-        select id, author, body, client_id, created_at
-        from public.agent_messages
-        where user_id = ${user.user_id} and created_at < ${before}
-        order by created_at desc
+        select m.id, m.author, m.body, m.client_id, m.created_at,
+               a.id as att_id, a.filename as att_filename, a.bytes as att_bytes, a.extraction_status as att_status
+        from public.agent_messages m
+        left join public.agent_attachments a on a.message_id = m.id
+        where m.user_id = ${user.user_id} and m.created_at < ${before}
+        order by m.created_at desc
         limit 51
       `
     : await sql`
-        select id, author, body, client_id, created_at
-        from public.agent_messages
-        where user_id = ${user.user_id}
-        order by created_at desc
+        select m.id, m.author, m.body, m.client_id, m.created_at,
+               a.id as att_id, a.filename as att_filename, a.bytes as att_bytes, a.extraction_status as att_status
+        from public.agent_messages m
+        left join public.agent_attachments a on a.message_id = m.id
+        where m.user_id = ${user.user_id}
+        order by m.created_at desc
         limit 51
       `;
 
   const hasMore = rows.length > 50;
-  const messages = rows.slice(0, 50).reverse();
+  const shape = (r) => ({
+    id: r.id, author: r.author, body: r.body, client_id: r.client_id, created_at: r.created_at,
+    attachment: r.att_id ? { id: r.att_id, filename: r.att_filename, bytes: r.att_bytes, extraction_status: r.att_status } : null,
+  });
+  const messages = rows.slice(0, 50).reverse().map(shape);
 
   if (older) return json(res, 200, { messages, has_more: hasMore });
 

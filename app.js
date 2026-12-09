@@ -1872,6 +1872,7 @@ const BACKLOG = [
     { s: "done", w: "Hoje", t: "Progresso, caderno de erros e exportação", d: "Blocos, anotações, erros por disciplina e motivo; exportação completa em JSON." },
     { s: "done", w: "Hoje", t: "Check-in e lembrete", d: "Botão envia o check-in do dia por e-mail. Sem check-in, o agente lembra no dia seguinte." },
     { s: "done", w: "Hoje", t: "Revisão de 15 dias", d: "Três datas no calendário e a bateria com as disciplinas do período e os erros." },
+    { s: "next", w: "Pr\u00f3ximo", t: "Anexo de PDF no chat", d: "Envie um PDF de até 10 MB no Fale com o Prumo; o texto é lido no servidor e o arquivo fica privado na sua conta." },
     { s: "next", w: "Pr\u00f3ximo", t: "Publicar as aulas dos próximos dias", d: "28/11 já está no ar; os demais dias mostram “em preparação” até o JSON chegar." },
     { s: "done", w: "Hoje", t: "Simulado de domingo com 50 questões", d: "50 questões conferidas, uma por vez, 2h30, correção com base legal, placar por disciplina, erros no caderno e retomada após recarregar." },
     { s: "done", w: "Hoje", t: "Relógio fixo e fim automático do simulado", d: "O tempo fica na barra do topo enquanto você rola; ao zerar, a prova encerra sozinha, bloqueia as alternativas e abre o resultado." },
@@ -2955,8 +2956,13 @@ const BACKLOG = [
   const AGENT = {
     open: false, tab: "chat", messages: [], requests: [], loaded: false, loading: false,
     error: false, polling: null, ctrl: null, hasMore: false, awaiting: false,
-    statusTimer: null, statusText: "Aguardando resposta", offline: false, seen: new Set(),
+    statusTimer: null, statusText: "Aguardando resposta", offline: false, seen: new Set(), attach: null,
   };
+
+  const AGENT_ATTACH_MAX = 10 * 1024 * 1024;
+  const agentSizeFmt = (bytes) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format((bytes || 0) / (1024 * 1024)) + " MB";
+  const AGENT_DOC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4M9 12h6M9 16h6"/></svg>';
+  const AGENT_CLIP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 6"/></svg>';
 
   const agentDraft = () => { try { return localStorage.getItem(AGENT_DRAFT_KEY) || ""; } catch (e) { return ""; } };
   const saveAgentDraft = (v) => { try { v ? localStorage.setItem(AGENT_DRAFT_KEY, v) : localStorage.removeItem(AGENT_DRAFT_KEY); } catch (e) {} };
@@ -3039,9 +3045,12 @@ const BACKLOG = [
       '<div class="agent-log" id="agentLog" role="log" aria-live="polite" aria-label="Conversa"></div>' +
       '<p class="agent-error" id="agentError" role="alert" hidden></p>' +
       '<form class="agent-compose" id="agentForm">' +
+      '<button class="agent-attach" id="agentAttach" type="button" aria-label="Anexar PDF">' + AGENT_CLIP_ICON + '</button>' +
+      '<input type="file" id="agentFile" accept="application/pdf,.pdf" hidden>' +
       '<div class="agent-field"><textarea id="agentInput" rows="1" placeholder="Escreva seu pedido…" aria-label="Escreva seu pedido" aria-describedby="agentCounter agentError"></textarea>' +
       '<span class="agent-counter" id="agentCounter" hidden></span></div>' +
       '<button class="agent-send" id="agentSend" type="submit" aria-label="Enviar mensagem" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6-7-2z"/></svg></button>' +
+      '<div class="agent-attach-slot" id="agentAttachSlot" hidden></div>' +
       '</form></section>' +
       '<section class="agent-panel" id="agentPanelReq" role="tabpanel" aria-labelledby="agentTabReq" hidden><div class="agent-board" id="agentBoard"></div></section>' +
       '<div class="agent-detail" id="agentDetail" role="dialog" aria-modal="true" aria-labelledby="agentDetailTitle" hidden>' +
@@ -3052,8 +3061,10 @@ const BACKLOG = [
 
     d.addEventListener("click", (e) => {
       if (e.target === d) { closeAgentDrawer(); return; }
-      const t = e.target.closest("[data-agent-close],[data-agent-example],[data-agent-retry],[data-agent-card],[data-agent-older],[data-agent-new],[data-agent-tab],[data-agent-close-detail],[data-agent-go],[data-agent-reload]");
+      const t = e.target.closest("[data-agent-close],[data-agent-example],[data-agent-retry],[data-agent-card],[data-agent-older],[data-agent-new],[data-agent-tab],[data-agent-close-detail],[data-agent-go],[data-agent-reload],[data-agent-attach-remove],[data-agent-attach-retry]");
       if (!t) return;
+      if (t.dataset.agentAttachRemove !== undefined) return removeAgentAttach(true);
+      if (t.dataset.agentAttachRetry !== undefined) return retryAgentUpload();
       if (t.dataset.agentClose) return closeAgentDrawer();
       if (t.dataset.agentReload) { AGENT.loaded = false; AGENT.error = false; return loadAgentThread(true); }
       if (t.dataset.agentTab) return setAgentTab(t.dataset.agentTab, true);
@@ -3093,6 +3104,15 @@ const BACKLOG = [
     });
     const form = $("#agentForm");
     form.addEventListener("submit", (e) => { e.preventDefault(); sendAgentMessage(); });
+    const attachBtn = $("#agentAttach");
+    const fileInput = $("#agentFile");
+    if (attachBtn && fileInput) {
+      attachBtn.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", () => {
+        const f = fileInput.files && fileInput.files[0];
+        if (f) chooseAgentFile(f);
+      });
+    }
     const input = $("#agentInput");
     input.addEventListener("input", () => { saveAgentDraft(input.value); updateAgentComposer(); autoGrowAgentInput(); });
     input.addEventListener("keydown", (e) => {
@@ -3135,6 +3155,8 @@ const BACKLOG = [
     updateAgentComposer();
     autoGrowAgentInput();
     setAgentTab(AGENT.tab, false);
+    renderAgentAttach();
+    consumeAttachLost();
     loadAgentThread(true);
     startAgentPolling();
   }
@@ -3249,7 +3271,7 @@ const BACKLOG = [
         const own = m.author === "user";
         html += '<div class="agent-msg ' + (own ? "user" : "agent") + '">';
         if (!own && lastAuthor !== "agent") html += '<span class="agent-from">Prumo</span>';
-        html += '<div class="agent-bubble">' + esc(m.body) + "</div>";
+        html += '<div class="agent-bubble">' + esc(m.body) + "</div>" + agentAttachmentHTML(m);
         const meta = own
           ? (m.status === "sending" ? "Enviando…" : m.status === "failed" ? "Não foi enviado" : "Enviado · " + agentTime(m.created_at))
           : agentTime(m.created_at);
@@ -3310,6 +3332,140 @@ const BACKLOG = [
     input.style.height = Math.min(input.scrollHeight, 120) + "px";
   }
 
+  function setAgentAttach(a) { AGENT.attach = a; renderAgentAttach(); updateAgentComposer(); }
+
+  function renderAgentAttach() {
+    const slot = $("#agentAttachSlot");
+    if (!slot) return;
+    const a = AGENT.attach;
+    if (!a) { slot.hidden = true; slot.innerHTML = ""; return; }
+    slot.hidden = false;
+    let html = "";
+    if (a.state === "enviando") {
+      html = '<div class="agent-chip" role="status">' + AGENT_DOC_ICON +
+        '<span class="agent-chip-name" title="' + esc(a.name) + '">' + esc(a.name) + '</span>' +
+        '<span class="agent-chip-state">Enviando PDF… ' + a.progress + '%</span>' +
+        '<span class="agent-progress" aria-hidden="true"><span data-agent-progress style="width:' + a.progress + '%"></span></span></div>';
+    } else if (a.state === "anexado") {
+      html = '<div class="agent-chip is-ok" role="status">' + AGENT_DOC_ICON +
+        '<span class="agent-chip-name" title="' + esc(a.name) + '">' + esc(a.name) + '</span>' +
+        '<span class="agent-chip-state">PDF anexado · ' + esc(agentSizeFmt(a.bytes)) + '</span>' +
+        (a.warn ? '<span class="agent-chip-warn">' + esc(a.warn) + '</span>' : "") +
+        '<button type="button" class="agent-chip-x" data-agent-attach-remove="1" aria-label="Remover anexo">×</button></div>';
+    } else {
+      html = '<div class="agent-chip is-error" role="alert">' + AGENT_DOC_ICON +
+        '<span class="agent-chip-name" title="' + esc(a.name || "PDF") + '">' + esc(a.name || "PDF") + '</span>' +
+        '<span class="agent-chip-state">' + esc(a.error) + '</span>' +
+        (a.canRetry ? '<button type="button" class="agent-chip-retry" data-agent-attach-retry="1">Tentar de novo</button>' : "") +
+        '<button type="button" class="agent-chip-x" data-agent-attach-remove="1" aria-label="Remover anexo">×</button></div>';
+    }
+    slot.innerHTML = html;
+  }
+
+  function chooseAgentFile(file) {
+    const name = file.name || "documento.pdf";
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(name);
+    if (!isPdf) return setAgentAttach({ state: "erro", name, error: "Só aceito PDF." });
+    if (file.size > AGENT_ATTACH_MAX) return setAgentAttach({ state: "erro", name, error: "O arquivo tem " + agentSizeFmt(file.size) + ". O limite é 10 MB." });
+    setAgentAttach({ state: "enviando", name, file, bytes: file.size, progress: 0, announced: -1 });
+    uploadAgentFile(file);
+  }
+
+  function uploadAgentFile(file) {
+    const a = AGENT.attach;
+    if (!a) return;
+    const xhr = new XMLHttpRequest();
+    a.xhr = xhr;
+    xhr.open("POST", "/api/agent/upload");
+    xhr.setRequestHeader("Content-Type", "application/pdf");
+    xhr.setRequestHeader("X-Filename", encodeURIComponent(file.name || "documento.pdf"));
+    xhr.upload.onprogress = (e) => {
+      if (!e.lengthComputable || AGENT.attach !== a) return;
+      const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
+      a.progress = pct;
+      const bar = $("#agentAttachSlot") && $("#agentAttachSlot").querySelector("[data-agent-progress]");
+      if (bar) bar.style.width = pct + "%";
+      const step = Math.floor(pct / 10) * 10;
+      if (step > a.announced) {
+        a.announced = step;
+        const txt = $("#agentAttachSlot") && $("#agentAttachSlot").querySelector(".agent-chip-state");
+        if (txt) txt.textContent = "Enviando PDF… " + pct + "%";
+      }
+    };
+    xhr.onload = () => {
+      if (AGENT.attach !== a) return;
+      let data = {};
+      try { data = JSON.parse(xhr.responseText || "{}"); } catch (e) {}
+      if (xhr.status >= 200 && xhr.status < 300) {
+        const extraction = data.extraction || "ok";
+        let warn = "";
+        if (extraction === "empty") warn = "Não consegui ler o texto deste PDF. Você pode enviar mesmo assim.";
+        else if (extraction === "failed") warn = data.extraction_reason === "senha" ? "Este PDF está protegido por senha. Envie sem senha ou cole o texto." : "Não consegui ler o texto deste PDF. Você pode enviar mesmo assim.";
+        return setAgentAttach({ state: "anexado", id: data.id, name: data.name || a.name, bytes: data.bytes || a.bytes, extraction, warn });
+      }
+      if (xhr.status === 401) return agentAttachLost();
+      if (xhr.status === 413) return setAgentAttach({ state: "erro", name: a.name, error: "O arquivo tem " + agentSizeFmt(a.bytes) + ". O limite é 10 MB." });
+      if (xhr.status === 429) return setAgentAttach({ state: "erro", name: a.name, error: "Muitos envios em pouco tempo. Tente de novo em alguns minutos." });
+      if (xhr.status === 400) return setAgentAttach({ state: "erro", name: a.name, error: "Só aceito PDF." });
+      setAgentAttach({ state: "erro", name: a.name, file, canRetry: true, error: "Não consegui enviar o PDF." });
+    };
+    xhr.onerror = () => {
+      if (AGENT.attach !== a) return;
+      setAgentAttach({ state: "erro", name: a.name, file, canRetry: true, error: "Não consegui enviar o PDF." });
+    };
+    xhr.send(file);
+  }
+
+  function retryAgentUpload() {
+    const a = AGENT.attach;
+    if (!a || !a.file) return;
+    setAgentAttach({ state: "enviando", name: a.name, file: a.file, bytes: a.bytes, progress: 0, announced: -1 });
+    uploadAgentFile(a.file);
+  }
+
+  function removeAgentAttach(focus) {
+    const a = AGENT.attach;
+    if (a && a.xhr && a.state === "enviando") { try { a.xhr.abort(); } catch (e) {} }
+    AGENT.attach = null;
+    const f = $("#agentFile");
+    if (f) f.value = "";
+    renderAgentAttach();
+    updateAgentComposer();
+    if (focus) { const b = $("#agentAttach"); if (b) b.focus(); }
+  }
+
+  function agentAttachLost() {
+    const input = $("#agentInput");
+    if (input) saveAgentDraft(input.value);
+    try { localStorage.setItem(KEY + ".agent.attachLost", "1"); } catch (e) {}
+    setAgentAttach(null);
+    location.replace("/login");
+  }
+
+  function consumeAttachLost() {
+    let lost = false;
+    try { lost = localStorage.getItem(KEY + ".agent.attachLost") === "1"; if (lost) localStorage.removeItem(KEY + ".agent.attachLost"); } catch (e) {}
+    if (!lost) return;
+    const err = $("#agentError");
+    if (err) { err.textContent = "Escolha o PDF de novo depois de entrar."; err.hidden = false; }
+  }
+
+  function agentAttachmentHTML(m) {
+    const a = m.attachment;
+    if (!a) return "";
+    const size = agentSizeFmt(a.bytes);
+    const url = "/api/agent/file?id=" + encodeURIComponent(a.id);
+    const label = "Abrir PDF " + a.filename + ", " + size;
+    return '<div class="agent-file">' + AGENT_DOC_ICON +
+      '<div class="agent-file-main"><span class="agent-file-name" title="' + esc(a.filename) + '">' + esc(a.filename) + '</span>' +
+      '<span class="agent-file-sub">PDF · ' + esc(size) + '</span></div>' +
+      '<a class="agent-file-open" href="' + url + '" target="_blank" rel="noopener" aria-label="' + esc(label) + '">Abrir</a>' +
+      '<a class="agent-file-download" href="' + url + '&download=1" aria-label="' + esc("Baixar PDF " + a.filename + ", " + size) + '">Baixar</a>' +
+      '<span class="agent-file-print">' + esc(a.filename) + ' (PDF, ' + esc(size) + ')</span>' +
+      (a.extraction_status && a.extraction_status !== "ok" ? '<span class="agent-file-warn">Não consegui ler o texto</span>' : "") +
+      "</div>";
+  }
+
   function updateAgentComposer() {
     const input = $("#agentInput");
     const send = $("#agentSend");
@@ -3324,7 +3480,9 @@ const BACKLOG = [
       err.textContent = over ? "Limite de 500 caracteres." : "";
       err.hidden = !over;
     }
-    send.disabled = !AGENT.loaded || over || input.value.trim().length === 0;
+    const attached = AGENT.attach && AGENT.attach.state === "anexado";
+    const busy = AGENT.attach && AGENT.attach.state === "enviando";
+    send.disabled = !AGENT.loaded || over || busy || (input.value.trim().length === 0 && !attached);
   }
 
   let AGENT_SEQ = 0;
@@ -3338,7 +3496,8 @@ const BACKLOG = [
     const input = $("#agentInput");
     if (!input) return;
     const text = input.value.trim();
-    if (!text || text.length > 500 || !AGENT.loaded) {
+    const attach = AGENT.attach && AGENT.attach.state === "anexado" ? AGENT.attach : null;
+    if ((!text && !attach) || text.length > 500 || !AGENT.loaded) {
       if (text.length > 500) {
         const err = $("#agentError");
         if (err) { err.textContent = "Limite de 500 caracteres."; err.hidden = false; }
@@ -3346,10 +3505,16 @@ const BACKLOG = [
       return;
     }
     const cid = agentClientId();
-    const msg = { id: "local-" + cid, client_id: cid, author: "user", body: text, created_at: new Date().toISOString(), status: navigator.onLine ? "sending" : "failed" };
+    const msg = {
+      id: "local-" + cid, client_id: cid, author: "user", sendBody: text,
+      body: text || "Enviei um PDF: " + attach.name,
+      attachment: attach ? { id: attach.id, filename: attach.name, bytes: attach.bytes, extraction_status: attach.extraction } : null,
+      created_at: new Date().toISOString(), status: navigator.onLine ? "sending" : "failed",
+    };
     AGENT.messages.push(msg);
     input.value = "";
     saveAgentDraft("");
+    if (attach) removeAgentAttach(false);
     autoGrowAgentInput();
     updateAgentComposer();
     renderAgentChat();
@@ -3370,9 +3535,18 @@ const BACKLOG = [
       const r = await fetch("/api/agent/message", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ body: msg.body, client_id: msg.client_id }),
+        body: JSON.stringify({
+          body: msg.sendBody !== undefined ? msg.sendBody : msg.body,
+          client_id: msg.client_id,
+          attachment_id: msg.attachment ? msg.attachment.id : undefined,
+        }),
       });
-      if (r.status === 401) { location.replace("/login"); return; }
+      if (r.status === 401) {
+        saveAgentDraft(msg.sendBody !== undefined ? msg.sendBody : msg.body);
+        if (msg.attachment) { try { localStorage.setItem(KEY + ".agent.attachLost", "1"); } catch (e) {} }
+        location.replace("/login");
+        return;
+      }
       if (r.status === 403) { setAgentAdmin(false); return; }
       if (r.status === 429) {
         msg.status = "failed";
