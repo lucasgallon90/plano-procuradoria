@@ -1853,6 +1853,7 @@
   };
 
 const BACKLOG = [
+    { s: "done", w: "Hoje", t: "Observações do dia com salvamento automático", d: "Anote no próprio dia com contador, estados de salvamento, rascunho no aparelho, aviso de erro e impressão como texto. Só você vê, por conta e concurso." },
     { s: "done", w: "Hoje", t: "Cronograma recomeça na segunda 07/12", d: "Todas as matérias voltam ao primeiro tópico em 07/12; 04/12 e 05/12 ficam como histórico e o simulado de 06/12 não muda." },
     { s: "done", w: "Hoje", t: "Calendário maior com matérias visíveis", d: "Células ampliadas no celular, tablet e desktop mostrando as matérias do dia sem cortar, selos sem sobreposição e impressão mensal completa." },
     { s: "done", w: "Hoje", t: "Simulado de 100 questões e matérias do início", d: "A partir de 06/12, os simulados seguem a prova real (100 questões em 5h); de 04/12 em diante, todas as disciplinas recomeçam pelo tópico inicial." },
@@ -2006,6 +2007,164 @@ const BACKLOG = [
     return map[raw] || raw;
   }
 
+  /* ---------------- observações do dia ---------------- */
+  let dayNoteFlush = null;
+  let dayNoteOnline = null;
+  const NOTE_LIMIT = 2000;
+  const noteCP = (s) => Array.from(s).length;
+  const noteFmt = (n) => n.toLocaleString("pt-BR");
+  const NOTE_ICON = {
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l6 6L20 6"/></svg>',
+    off: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M7 17h9a4 4 0 0 0 1.5-7.7A5.5 5.5 0 0 0 7.2 9.3M5.6 12.3A3.5 3.5 0 0 0 7 17"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 17H3zM12 9v5M12 17h.01"/></svg>',
+  };
+  const NOTE_STATES = {
+    vazio: "", digitando: "Salvando…", salvo: "Salvo agora", offline: "Salvo neste aparelho",
+    auth: "Entre para salvar na sua conta", error: "Não foi possível salvar",
+  };
+
+  function mountDayNote(d) {
+    const date = d.data;
+    const ta = $("#dayNote");
+    if (!ta) return;
+    const count = $("#dayNoteCount");
+    const live = $("#dayNoteLive");
+    const stateEl = $("#dayNoteState");
+    const retry = $("#dayNoteRetry");
+    const extra = $("#dayNoteExtra");
+    const authLine = $("#dayNoteAuth");
+    const printBox = $("#dayNotePrint");
+    const printText = $("#dayNotePrintText");
+    const draftKey = KEY + ".draft.note." + (CONC.active || CAXIAS) + "." + date;
+    const pendingKey = () => "progress:" + (CONC.active || CAXIAS) + ":" + date;
+    const readDraft = () => { try { return localStorage.getItem(draftKey); } catch (e) { return null; } };
+    const writeDraft = (v) => { try { v ? localStorage.setItem(draftKey, v) : localStorage.removeItem(draftKey); } catch (e) {} };
+    let timer = null;
+    let kind = "vazio";
+    let announced = 0;
+    let transient = "";
+    let transientUntil = 0;
+
+    const isPending = () => readQueue().some((x) => x.key === pendingKey());
+    const hasText = () => ta.value.trim().length > 0;
+
+    function paintPrint() {
+      if (!printBox) return;
+      printBox.hidden = !hasText();
+      if (printText) printText.textContent = ta.value;
+    }
+    function paintExtra() {
+      if (!extra) return;
+      const n = noteCP(ta.value);
+      let msg = "";
+      if (Date.now() < transientUntil) msg = transient;
+      else if (n >= NOTE_LIMIT) msg = "Limite de 2.000 caracteres atingido.";
+      else if (n >= 1800) msg = "Faltam " + (NOTE_LIMIT - n) + " caracteres.";
+      else if (kind === "offline") msg = "Envio quando a conexão voltar.";
+      extra.textContent = msg;
+      extra.hidden = !msg;
+    }
+    function paintCount() {
+      const n = noteCP(ta.value);
+      if (count) {
+        count.textContent = noteFmt(n) + "/2.000 caracteres";
+        count.classList.toggle("warn", n >= 1800);
+      }
+      const marks = [500, 1000, 1500, 1800, 2000];
+      let mark = 0;
+      marks.forEach((m) => { if (n >= m) mark = m; });
+      if (mark > announced && live) { live.textContent = noteFmt(n) + " de 2.000 caracteres"; announced = mark; }
+      if (n < announced) announced = 0;
+      paintExtra();
+      paintPrint();
+    }
+    function setState(k) {
+      kind = k;
+      if (stateEl) {
+        const icon = k === "salvo" ? NOTE_ICON.ok : k === "offline" ? NOTE_ICON.off : (k === "error" || k === "auth") ? NOTE_ICON.warn : "";
+        stateEl.className = "note-state" + (k === "vazio" || k === "digitando" ? "" : " note-state--" + k);
+        stateEl.innerHTML = icon + (NOTE_STATES[k] ? "<span>" + NOTE_STATES[k] + "</span>" : "");
+      }
+      if (retry) retry.hidden = k !== "error";
+      if (authLine) authLine.hidden = k !== "auth";
+      paintExtra();
+    }
+    function showTransient(msg) { transient = msg; transientUntil = Date.now() + 4000; paintExtra(); }
+    function afterFlush(res) {
+      if (!ta.isConnected) return;
+      if (res && res.status === "auth") return setState("auth");
+      if (isPending()) return setState((!navigator.onLine || (res && res.status === "offline")) ? "offline" : "error");
+      writeDraft(hasText() ? ta.value : "");
+      setState(hasText() ? "salvo" : "vazio");
+    }
+    async function saveNow() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      const v = ta.value;
+      const t = v.trim() ? v : "";
+      if (t) S.notes[date] = t; else delete S.notes[date];
+      writeDraft(t);
+      save();
+      if (ta.isConnected) setState("digitando");
+      queueProgress(date, true);
+      const res = await flushQueue({ on401: () => { if (ta.isConnected) setState("auth"); } });
+      afterFlush(res);
+    }
+
+    const pending0 = isPending();
+    const draft = readDraft();
+    if (draft !== null && !pending0 && draft !== (S.notes[date] || "")) writeDraft("");
+    ta.value = pending0 && draft !== null ? draft : (S.notes[date] || "");
+    if (noteCP(ta.value) > NOTE_LIMIT) ta.value = Array.from(ta.value).slice(0, NOTE_LIMIT).join("");
+    paintCount();
+    if (pending0) {
+      setState(navigator.onLine ? "digitando" : "offline");
+      if (navigator.onLine) flushQueue({ on401: () => { if (ta.isConnected) setState("auth"); } }).then(afterFlush);
+    } else {
+      setState(hasText() ? "salvo" : "vazio");
+    }
+
+    ta.addEventListener("input", () => {
+      let v = ta.value;
+      if (noteCP(v) > NOTE_LIMIT) { v = Array.from(v).slice(0, NOTE_LIMIT).join(""); ta.value = v; showTransient("Limite de 2.000 caracteres atingido."); }
+      writeDraft(v);
+      paintCount();
+      setState("digitando");
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(saveNow, 800);
+    });
+    ta.addEventListener("blur", () => { if (timer) saveNow(); });
+    ta.addEventListener("focus", () => { try { ta.scrollIntoView({ block: "nearest" }); } catch (e) {} });
+    ta.addEventListener("paste", (e) => {
+      const cd = e.clipboardData || window.clipboardData;
+      if (!cd) return;
+      const text = cd.getData("text");
+      if (!text) return;
+      const start = ta.selectionStart || 0;
+      const end = ta.selectionEnd || 0;
+      const before = ta.value.slice(0, start);
+      const after = ta.value.slice(end);
+      if (noteCP(before + text + after) <= NOTE_LIMIT) return;
+      e.preventDefault();
+      const room = Math.max(0, NOTE_LIMIT - noteCP(before) - noteCP(after));
+      const insert = Array.from(text).slice(0, room).join("");
+      ta.value = before + insert + after;
+      const pos = (before + insert).length;
+      try { ta.setSelectionRange(pos, pos); } catch (err) {}
+      showTransient("Colei só os primeiros 2.000 caracteres.");
+      ta.dispatchEvent(new Event("input"));
+    });
+    if (retry) retry.addEventListener("click", () => saveNow());
+
+    dayNoteFlush = () => { if (timer) saveNow(); };
+    dayNoteOnline = () => {
+      if (!ta.isConnected) return;
+      if (isPending()) {
+        if (timer) saveNow();
+        else flushQueue({ on401: () => setState("auth") }).then(afterFlush);
+      } else if (kind === "offline" || kind === "error") setState(hasText() ? "salvo" : "vazio");
+    };
+  }
+
   /* ---------------- sheet ---------------- */
   function openDay(isoStr) {
     const d = dayByDate(isoStr);
@@ -2019,13 +2178,25 @@ const BACKLOG = [
       reviewBanner(d) + simHTML(d) +
       (d.obs ? '<p class="b-text" style="margin-bottom:12px">' + esc(d.obs) + "</p>" : "") +
       blocksHTML(d) +
-      '<div class="field" style="margin-top:16px"><label for="note">Anotações do dia</label>' +
-      '<textarea id="note" placeholder="O que travou, o que ficou claro, o que revisar amanhã.">' + esc(S.notes[d.data] || "") + "</textarea></div>" +
+      '<div class="day-note">' +
+      '<div class="day-note-editor">' +
+      '<label for="dayNote">Observações do dia</label>' +
+      '<textarea id="dayNote" maxlength="2000" aria-describedby="dayNoteHint dayNoteCount" placeholder="O que travou, o que ficou claro, o que revisar amanhã."></textarea>' +
+      '<p class="day-note-hint" id="dayNoteHint">Só você vê. Fica salvo neste aparelho e na sua conta.</p>' +
+      '<p class="day-note-support"><span class="day-note-count" id="dayNoteCount">0/2.000 caracteres</span>' +
+      '<span class="note-state" id="dayNoteState" role="status"></span>' +
+      '<button type="button" class="note-retry" id="dayNoteRetry" hidden>Tentar de novo</button></p>' +
+      '<p class="day-note-extra" id="dayNoteExtra" hidden></p>' +
+      '<p class="day-note-auth" id="dayNoteAuth" hidden>Entre para salvar na sua conta. <a href="/login">Entrar</a></p>' +
+      '<span class="visually-hidden" id="dayNoteLive" aria-live="polite"></span>' +
+      "</div>" +
+      '<div class="day-note-print" id="dayNotePrint" hidden><p class="day-note-print-title">Observações do dia</p><p class="day-note-print-text" id="dayNotePrintText"></p></div>' +
+      "</div>" +
       '<div class="btn-row"><button class="btn primary" data-complete-day="' + d.data + '">' + ICON.check + " Concluir o dia</button>" +
       '<button class="btn" data-checkin="' + d.data + '">' + ICON.mail + " Enviar check-in</button>" +
       '<button class="btn ghost" data-print="' + d.data + '">' + ICON.print + " Imprimir</button></div>";
     if (typeof sheet.showModal === "function") sheet.showModal(); else sheet.setAttribute("open", "");
-    $("#note").addEventListener("change", (e) => { S.notes[d.data] = e.target.value; save(); queueProgress(d.data); });
+    mountDayNote(d);
   }
 
   function closeSheet() {
@@ -2447,11 +2618,14 @@ const BACKLOG = [
   }
 
   let flushing = false;
-  async function flushQueue() {
-    if (flushing) return;
-    if (!navigator.onLine) { setSyncState("Sem conexão — salvo no aparelho"); return; }
+  let flushPromise = null;
+  function flushQueue(opts) {
+    opts = opts || {};
+    if (flushing) return flushPromise || Promise.resolve({ status: "busy" });
+    if (!navigator.onLine) { setSyncState("Sem conexão — salvo no aparelho"); return Promise.resolve({ status: "offline" }); }
     flushing = true;
-    try {
+    const run = (async () => {
+      let status = "ok";
       if (readQueue().length) setSyncState("Sincronizando…");
       while (true) {
         const queue = readQueue();
@@ -2465,20 +2639,27 @@ const BACKLOG = [
             body: op.method === "DELETE" ? undefined : JSON.stringify(op.body || {}),
           });
         } catch (err) {
+          status = "offline";
           setSyncState("Sem conexão — salvo no aparelho");
-          return;
+          break;
         }
-        if (response.status === 401) { location.replace("/login"); return; }
+        if (response.status === 401) {
+          status = "auth";
+          if (opts.on401) opts.on401(); else location.replace("/login");
+          break;
+        }
         if (!response.ok && response.status >= 500) {
+          status = "error";
           setSyncState("Servidor indisponível — tento de novo");
-          return;
+          break;
         }
         writeQueue(readQueue().filter((x) => (op.id ? x.id !== op.id : x.key !== op.key)));
       }
-      setSyncState("Salvo na nuvem");
-    } finally {
-      flushing = false;
-    }
+      if (status === "ok") setSyncState("Salvo na nuvem");
+      return { status };
+    })();
+    flushPromise = run.finally(() => { flushing = false; flushPromise = null; });
+    return flushPromise;
   }
 
   function applyRemote(data) {
@@ -2601,6 +2782,7 @@ const BACKLOG = [
   window.addEventListener("online", async () => {
     setSyncState("Sincronizando…");
     await flushQueue();
+    if (dayNoteOnline) dayNoteOnline();
     try { await hydrate(); } catch (err) {}
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) flushQueue(); });
@@ -2679,6 +2861,7 @@ const BACKLOG = [
     if (t.dataset.completeDay) {
       const d = dayByDate(t.dataset.completeDay);
       if (!d) return;
+      if (dayNoteFlush) dayNoteFlush();
       const all = d.blocks.every((_, i) => S.done[key(d.data, i)]);
       d.blocks.forEach((_, i) => { S.done[key(d.data, i)] = !all; });
       S.checkin[d.data] = !all;
@@ -2721,6 +2904,8 @@ const BACKLOG = [
   $("#sheetClose").addEventListener("click", closeSheet);
   sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
   sheet.addEventListener("close", () => {
+    if (dayNoteFlush) { dayNoteFlush(); dayNoteFlush = null; }
+    dayNoteOnline = null;
     $("#sheetBody").innerHTML = "";
     renderChrome();
     if (reopening) { reopening = false; return; }

@@ -213,6 +213,29 @@ input[type=text],input[type=search],select,textarea{
   background:var(--surface);color:var(--ink);font:inherit;
 }
 textarea{min-height:88px;resize:vertical}
+
+/* observações do dia */
+.day-note{display:flex;flex-direction:column;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.day-note label{font-size:13px;font-weight:650;color:var(--ink-2)}
+#dayNote{width:100%;min-height:96px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:16px;line-height:1.5;overflow-wrap:anywhere;resize:vertical}
+#dayNote:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.day-note-hint{margin:0;font-size:12px;color:var(--ink-2)}
+.day-note-support{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0;font-size:12px;color:var(--ink-2)}
+.day-note-count.warn{color:var(--warn-ink);font-weight:650}
+.note-state{display:inline-flex;align-items:center;gap:4px;font-weight:650}
+.note-state svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.note-state--salvo{color:var(--ok-ink)}
+.note-state--offline{color:var(--warn-ink)}
+.note-state--error{color:var(--bad-ink)}
+.note-state--auth{color:var(--warn-ink)}
+.note-retry{min-height:48px;min-width:48px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.note-retry:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.day-note-extra{margin:0;font-size:12px;color:var(--warn-ink)}
+.day-note-auth{margin:0;font-size:12.5px;color:var(--warn-ink)}
+.day-note-auth a{min-height:48px;display:inline-flex;align-items:center;color:var(--brand);font-weight:700}
+.day-note-print{display:none}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media (min-width:768px){ #dayNote{min-height:112px} }
 .filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:12px 0;scrollbar-width:none}
 .filters::-webkit-scrollbar{display:none}
 .chip{min-height:48px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;white-space:nowrap;font-size:14px;font-weight:600}
@@ -297,6 +320,12 @@ textarea{min-height:88px;resize:vertical}
   .sheet{position:static;max-height:none;box-shadow:none;width:100%;border-radius:0}
   body.print-sheet .app{display:none!important}
   body.print-sheet .sheet{display:block!important}
+  .day-note-editor{display:none!important}
+  .day-note{border-top:1px solid #ccc}
+  .day-note-print:not([hidden]){display:block!important}
+  .day-note-print-title{font-weight:700;font-size:12px;margin:0 0 4px}
+  .day-note-print-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-size:12px}
+  .visually-hidden{display:none!important}
 }
 
 /* conta e sincronização */
