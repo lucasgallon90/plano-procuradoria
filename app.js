@@ -2960,7 +2960,11 @@ const BACKLOG = [
   };
 
   const AGENT_ATTACH_MAX = 10 * 1024 * 1024;
-  const agentSizeFmt = (bytes) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format((bytes || 0) / (1024 * 1024)) + " MB";
+  const agentSizeFmt = (bytes) => {
+    const b = bytes || 0;
+    if (b < 1024 * 1024) return Math.max(1, Math.round(b / 1024)) + " KB";
+    return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(b / (1024 * 1024)) + " MB";
+  };
   const AGENT_DOC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4M9 12h6M9 16h6"/></svg>';
   const AGENT_CLIP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 6"/></svg>';
 
