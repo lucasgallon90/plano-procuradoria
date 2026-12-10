@@ -3371,49 +3371,80 @@ const BACKLOG = [
     uploadAgentFile(file);
   }
 
+  function agentUploadError(a, file, status) {
+    if (status === 401) return agentAttachLost();
+    if (status === 413) return setAgentAttach({ state: "erro", name: a.name, error: "O arquivo tem " + agentSizeFmt(a.bytes) + ". O limite é 10 MB." });
+    if (status === 429) return setAgentAttach({ state: "erro", name: a.name, error: "Muitos envios em pouco tempo. Tente de novo em alguns minutos." });
+    if (status === 400) return setAgentAttach({ state: "erro", name: a.name, error: "Só aceito PDF." });
+    setAgentAttach({ state: "erro", name: a.name, file, canRetry: true, error: "Não consegui enviar o PDF." });
+  }
+
+  async function completeAgentUpload(a, file, pathname) {
+    try {
+      const r = await fetch("/api/agent/upload", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "complete", pathname, name: file.name || "documento.pdf", bytes: file.size }),
+      });
+      if (AGENT.attach !== a) return;
+      if (!r.ok) return agentUploadError(a, file, r.status);
+      const data = await r.json();
+      const extraction = data.extraction || "ok";
+      let warn = "";
+      if (extraction === "empty") warn = "Não consegui ler o texto deste PDF. Você pode enviar mesmo assim.";
+      else if (extraction === "failed") warn = data.extraction_reason === "senha" ? "Este PDF está protegido por senha. Envie sem senha ou cole o texto." : "Não consegui ler o texto deste PDF. Você pode enviar mesmo assim.";
+      setAgentAttach({ state: "anexado", id: data.id, name: data.name || a.name, bytes: data.bytes || a.bytes, extraction, warn });
+    } catch (e) {
+      if (AGENT.attach === a) setAgentAttach({ state: "erro", name: a.name, file, canRetry: true, error: "Não consegui enviar o PDF." });
+    }
+  }
+
   function uploadAgentFile(file) {
     const a = AGENT.attach;
     if (!a) return;
-    const xhr = new XMLHttpRequest();
-    a.xhr = xhr;
-    xhr.open("POST", "/api/agent/upload");
-    xhr.setRequestHeader("Content-Type", "application/pdf");
-    xhr.setRequestHeader("X-Filename", encodeURIComponent(file.name || "documento.pdf"));
-    xhr.upload.onprogress = (e) => {
-      if (!e.lengthComputable || AGENT.attach !== a) return;
-      const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
-      a.progress = pct;
-      const bar = $("#agentAttachSlot") && $("#agentAttachSlot").querySelector("[data-agent-progress]");
-      if (bar) bar.style.width = pct + "%";
-      const step = Math.floor(pct / 10) * 10;
-      if (step > a.announced) {
-        a.announced = step;
-        const txt = $("#agentAttachSlot") && $("#agentAttachSlot").querySelector(".agent-chip-state");
-        if (txt) txt.textContent = "Enviando PDF… " + pct + "%";
-      }
-    };
-    xhr.onload = () => {
-      if (AGENT.attach !== a) return;
-      let data = {};
-      try { data = JSON.parse(xhr.responseText || "{}"); } catch (e) {}
-      if (xhr.status >= 200 && xhr.status < 300) {
-        const extraction = data.extraction || "ok";
-        let warn = "";
-        if (extraction === "empty") warn = "Não consegui ler o texto deste PDF. Você pode enviar mesmo assim.";
-        else if (extraction === "failed") warn = data.extraction_reason === "senha" ? "Este PDF está protegido por senha. Envie sem senha ou cole o texto." : "Não consegui ler o texto deste PDF. Você pode enviar mesmo assim.";
-        return setAgentAttach({ state: "anexado", id: data.id, name: data.name || a.name, bytes: data.bytes || a.bytes, extraction, warn });
-      }
-      if (xhr.status === 401) return agentAttachLost();
-      if (xhr.status === 413) return setAgentAttach({ state: "erro", name: a.name, error: "O arquivo tem " + agentSizeFmt(a.bytes) + ". O limite é 10 MB." });
-      if (xhr.status === 429) return setAgentAttach({ state: "erro", name: a.name, error: "Muitos envios em pouco tempo. Tente de novo em alguns minutos." });
-      if (xhr.status === 400) return setAgentAttach({ state: "erro", name: a.name, error: "Só aceito PDF." });
-      setAgentAttach({ state: "erro", name: a.name, file, canRetry: true, error: "Não consegui enviar o PDF." });
-    };
-    xhr.onerror = () => {
-      if (AGENT.attach !== a) return;
-      setAgentAttach({ state: "erro", name: a.name, file, canRetry: true, error: "Não consegui enviar o PDF." });
-    };
-    xhr.send(file);
+    fetch("/api/agent/upload", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "prepare", name: file.name || "documento.pdf", bytes: file.size }),
+    })
+      .then((r) => {
+        if (r.status === 401) { agentAttachLost(); return null; }
+        if (!r.ok) { agentUploadError(a, file, r.status); return null; }
+        return r.json();
+      })
+      .then((data) => {
+        if (!data || AGENT.attach !== a) return;
+        const xhr = new XMLHttpRequest();
+        a.xhr = xhr;
+        xhr.open("PUT", data.uploadUrl);
+        xhr.setRequestHeader("Content-Type", "application/pdf");
+        xhr.upload.onprogress = (e) => {
+          if (!e.lengthComputable || AGENT.attach !== a) return;
+          const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
+          a.progress = pct;
+          const bar = $("#agentAttachSlot") && $("#agentAttachSlot").querySelector("[data-agent-progress]");
+          if (bar) bar.style.width = pct + "%";
+          const step = Math.floor(pct / 10) * 10;
+          if (step > a.announced) {
+            a.announced = step;
+            const txt = $("#agentAttachSlot") && $("#agentAttachSlot").querySelector(".agent-chip-state");
+            if (txt) txt.textContent = "Enviando PDF… " + pct + "%";
+          }
+        };
+        xhr.onload = () => {
+          if (AGENT.attach !== a) return;
+          if (xhr.status < 200 || xhr.status >= 300) return agentUploadError(a, file, xhr.status);
+          completeAgentUpload(a, file, data.pathname);
+        };
+        xhr.onerror = () => {
+          if (AGENT.attach !== a) return;
+          setAgentAttach({ state: "erro", name: a.name, file, canRetry: true, error: "Não consegui enviar o PDF." });
+        };
+        xhr.send(file);
+      })
+      .catch(() => {
+        if (AGENT.attach === a) setAgentAttach({ state: "erro", name: a.name, file, canRetry: true, error: "Não consegui enviar o PDF." });
+      });
   }
 
   function retryAgentUpload() {

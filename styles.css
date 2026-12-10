@@ -631,7 +631,18 @@ html.agent-lock, html.agent-lock body{overflow:hidden}
 @media (prefers-reduced-motion:reduce){
   .agent-fab,.agent-drawer,.agent-tab{transition:none!important}
 }
-@media print{ .agent-fab,.agent-drawer{display:none!important} }
+@media print{
+  .agent-fab{display:none!important}
+  .agent-drawer:not([open]){display:none!important}
+  html.agent-lock .app{display:none!important}
+  .agent-drawer[open]{display:block!important;position:static;width:100%;max-width:100%;height:auto;max-height:none;margin:0;border-radius:0;box-shadow:none;border:0;background:#fff;color:#0f1b2d}
+  .agent-drawer[open] .agent-head,.agent-drawer[open] .agent-tabs{display:none!important}
+  .agent-drawer[open] .agent-panel{display:block!important}
+  .agent-drawer[open] .agent-log{overflow:visible!important;height:auto!important;max-height:none!important;padding:0}
+  .agent-drawer[open] .agent-msg{max-width:100%}
+  .agent-drawer[open] .agent-bubble{background:#fff!important;border-color:#ccc!important;color:#0f1b2d!important}
+  .agent-drawer[open] .agent-meta,.agent-drawer[open] .agent-day,.agent-drawer[open] .agent-from{color:#333!important}
+}
 
 /* lote de UI 01/12 */
 .hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}

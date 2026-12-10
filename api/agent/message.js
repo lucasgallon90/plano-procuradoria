@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   if (attachmentId) {
     if (!UUID.test(attachmentId)) return json(res, 400, { error: "attachment_id_invalido" });
     const rows = await sql`
-      select id, filename, bytes, message_id
+      select id, filename, bytes, extraction_status, message_id
       from public.agent_attachments
       where id = ${attachmentId} and user_id = ${user.user_id}
       limit 1
@@ -69,7 +69,7 @@ export default async function handler(req, res) {
     json(res, 201, {
       ok: true,
       message: Object.assign({}, row, {
-        attachment: attachment ? { id: attachment.id, filename: attachment.filename, bytes: attachment.bytes } : null,
+        attachment: attachment ? { id: attachment.id, filename: attachment.filename, bytes: attachment.bytes, extraction_status: attachment.extraction_status } : null,
       }),
     });
     return;
