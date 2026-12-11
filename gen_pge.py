@@ -140,11 +140,24 @@ def main():
     for i, u in enumerate(units):
         week_last[u["semana"]] = i
     portugues_pool = []
+    cob_pool = {}
+    material_discs = {u["disc"] for u in units}
     for x in dias:
+        if x["data"] < CUT.isoformat():
+            continue
         for b in x.get("blocks", []):
-            if b.get("disc") == "LÍNGUA PORTUGUESA" and b.get("tipo") == "teoria":
+            disc = b.get("disc")
+            if disc == "LÍNGUA PORTUGUESA" and b.get("tipo") == "teoria":
                 portugues_pool.append({"titulo": b["titulo"], "detalhe": b["detalhe"], "meta": b.get("meta", "")})
+            elif disc and disc not in material_discs and b.get("tipo") == "teoria":
+                cob_pool.setdefault(disc, [])
+                if len(cob_pool[disc]) < 8:
+                    cob_pool[disc].append({"detalhe": b["detalhe"], "meta": b.get("meta", "")})
+    cob_order = [x for x in ["DIREITO MUNICIPAL", "DIREITO PREVIDENCIÁRIO E SEGURIDADE SOCIAL",
+                             "DIREITOS DIFUSOS E COLETIVOS", "DIREITO FINANCEIRO-ORÇAMENTÁRIO"] if cob_pool.get(x)]
     pg = 0
+    cob_i = 0
+    rev_count = 0
 
     for di, iso in enumerate(datas):
         units_dia = atrib.get(iso, [])
@@ -178,7 +191,9 @@ def main():
                 "detalhe": "Releitura dos grifos dos arquivos de súmulas, informativos e lei seca da semana.",
                 "meta": "Refaça 5 questões que você errou e atualize o caderno de erros.",
             })
-            if portugues_pool:
+            slot = rev_count % 6
+            rev_count += 1
+            if slot in (0, 5) and portugues_pool:
                 p = portugues_pool[pg % len(portugues_pool)]
                 pg += 1
                 discos.append("LÍNGUA PORTUGUESA")
@@ -188,6 +203,18 @@ def main():
                     "detalhe": p["detalhe"][:700],
                     "meta": p["meta"] or "Releia e faça 5 questões de Português.",
                     "disc": "LÍNGUA PORTUGUESA",
+                })
+            elif cob_order:
+                disc = cob_order[cob_i % len(cob_order)]
+                cob_i += 1
+                p = cob_pool[disc][(cob_i // len(cob_order)) % len(cob_pool[disc])]
+                discos.append(disc)
+                blocks.append({
+                    "tipo": "teoria", "min": 30,
+                    "titulo": PRETTY.get(disc, disc) + " — cobertura do plano anterior",
+                    "detalhe": p["detalhe"][:700],
+                    "meta": p["meta"] or "Releia e faça 5 questões desta disciplina.",
+                    "disc": disc,
                 })
         blocks.append({
             "tipo": "questoes", "min": 40,
