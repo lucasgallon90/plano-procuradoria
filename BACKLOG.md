@@ -2,6 +2,10 @@
 
 Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.app (login por e-mail e senha).
 
+## Prioridade da semana — 11/12 a 13/12
+
+0. **P0 · Cronograma na ordem do material PGE Aprovação (pedido da Mariana, 11/12)** — UX (spec `spec-cronograma-pge.md`), Orquestrador (decisões de corte) e Engenheiro (cartão `a68a3e86`) — plano versionado com corte em 14/12: dias a partir do corte seguem a ordem das semanas 01–06 do material, simulados existentes vencem a data (aula remarcada), histórico anterior com selo "Plano anterior", Português e jurisprudência dentro do dia, faixa de semana sticky na lista, rótulo "Cronograma ativo" e folha "Sobre este cronograma". Progresso, notas, erros e simulados não são regravados. Estado (11/12): implementado, testes locais passando; aguardando revisão do QA antes do deploy.
+
 ## Prioridade da semana — 07/12 a 13/12
 
 0. **P0 · Recomeçar o cronograma na segunda 07/12 (pedido da Mariana, 06/12)** — Engenheiro — despachado em 08/12 (cartão `eb1e79fd` em `doing`): regerar 07/12 em diante a partir do tópico [0] de cada matéria, preservando 04/12–05/12 e o simulado de 06/12, mantendo a prova em 24/01/2027 e a cobertura do edital; sem deploy de código.

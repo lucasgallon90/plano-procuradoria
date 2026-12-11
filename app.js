@@ -216,6 +216,37 @@
   const overall = () => Math.round((Object.keys(S.done).filter((k) => S.done[k]).length / totalBlocks()) * 100);
   const daysLeft = () => Math.max(0, Math.ceil((PROVA - new Date()) / 864e5));
 
+  /* ---------------- planos do cronograma ---------------- */
+  const PLANOS = Array.isArray(META.planos) ? META.planos : [];
+  const PLANO_ATIVO = PLANOS.find((p) => p.ativo) || null;
+  const PLAN_VIEW_KEY = KEY + ".planoView";
+  const planNavegavel = () => PLANOS.filter((p) => p.navegavel !== false);
+  const planStorage = () => { try { return localStorage.getItem(PLAN_VIEW_KEY) || "ativo"; } catch (e) { return "ativo"; } };
+  let PLAN_VIEW = planStorage();
+  if (PLAN_VIEW !== "ativo" && !PLANOS.some((p) => p.id === PLAN_VIEW)) PLAN_VIEW = "ativo";
+  const planSave = () => { try { localStorage.setItem(PLAN_VIEW_KEY, PLAN_VIEW); } catch (e) {} };
+  const inPlanView = (d) => PLAN_VIEW === "ativo" || d.plano === PLAN_VIEW;
+  const planName = (id) => (PLANOS.find((p) => p.id === id) || {}).nome || id;
+  const planWeekNow = () => {
+    if (!PLANO_ATIVO || !PLANO_ATIVO.semanas || !PLANO_ATIVO.semanas.length) return null;
+    const t = todayISO();
+    const sem = PLANO_ATIVO.semanas;
+    return sem.find((w) => w.de && w.ate && t >= w.de && t <= w.ate) || (t < PLANO_ATIVO.inicio ? sem[0] : sem[sem.length - 1]);
+  };
+  const planWeekTotal = () => ((PLANO_ATIVO && PLANO_ATIVO.semanas) ? PLANO_ATIVO.semanas.length : 0);
+  const planShort = () => {
+    if (!PLANO_ATIVO) return "";
+    const w = planWeekNow();
+    return PLANO_ATIVO.nome + (w ? " · sem. " + String(w.n).padStart(2, "0") + "/" + String(planWeekTotal()).padStart(2, "0") : "");
+  };
+  const planActiveLabel = () => {
+    if (!PLANO_ATIVO) return "";
+    const w = planWeekNow();
+    return "Cronograma ativo: " + PLANO_ATIVO.nome + (w ? " · Semana " + String(w.n).padStart(2, "0") + " de " + String(planWeekTotal()).padStart(2, "0") : "");
+  };
+  const weekMeta = (n) => ((PLANO_ATIVO && PLANO_ATIVO.semanas) || []).find((w) => w.n === n) || null;
+  const weekDays = (n) => DAYS.filter((d) => d.semana === n && d.plano === (PLANO_ATIVO && PLANO_ATIVO.id));
+
   const discColors = {};
   const DISC_LIST = [];
   DAYS.forEach((d) => d.foco.forEach((f) => { if (DISC_LIST.indexOf(f) < 0) DISC_LIST.push(f); }));
@@ -278,6 +309,8 @@
     if (name === "simulado" && SIM_DATE) {
       const m = simMeta(SIM_DATE);
       setTitle(NAV.simulado[0], m.questoes + " questões em " + hmLabel(m.tempo));
+    } else if (name === "cronograma" && PLANO_ATIVO && planWeekNow()) {
+      setTitle(NAV.cronograma[0], planShort());
     } else {
       setTitle(NAV[name][0], NAV[name][1]);
     }
@@ -304,10 +337,13 @@
     opts = opts || {};
     const p = pct(d);
     const done = isDayDone(d);
+    const anterior = d.plano === "anterior" || (PLAN_VIEW !== "ativo" && (!PLANO_ATIVO || d.plano !== PLANO_ATIVO.id));
+    const aria = anterior ? ' aria-label="' + esc(longDate(d.data) + ", " + d.titulo + ", plano anterior") + '"' : "";
     return (
-      '<button class="day' + (done ? " done" : "") + '" data-open="' + d.data + '">' +
+      '<button class="day' + (done ? " done" : "") + '" data-open="' + d.data + '"' + aria + ">" +
       '<span class="day-date"><b>' + d.dia + "</b><span>" + dowShort(d.data) + "</span></span>" +
       '<span class="day-main"><strong>' + esc(d.titulo) + "</strong>" +
+      (anterior ? '<span class="day-plan-tag">Plano anterior</span>' : "") +
       '<span class="chips">' + chipsDay(d) + "</span></span>" +
       '<span class="day-side">' +
       (d.blocks.length ? '<span class="pct">' + p + "%</span>" : '<span class="pct">' + (done ? "✓" : "—") + "</span>") +
@@ -335,6 +371,21 @@
         );
       })
       .join("");
+  }
+
+  function jurisHTML(d) {
+    const list = Array.isArray(d.jurisprudencia) ? d.jurisprudencia : [];
+    if (!list.length) return "";
+    return '<section class="day-juris" aria-labelledby="jurisTitle">' +
+      '<h3 id="jurisTitle">Jurisprudência do dia</h3><ul>' +
+      list.map((j) =>
+        "<li>" +
+        '<p class="j-head"><span class="j-disc">' + esc(j.disciplina || "") + "</span>" + (j.tema ? " · " + esc(j.tema) : "") + "</p>" +
+        '<p class="j-fonte">' + esc(j.fonte || "") + "</p>" +
+        (j.link ? '<a class="j-link" href="' + esc(j.link) + '" target="_blank" rel="noopener" aria-label="Abrir tese em ' + esc(j.fonte || "fonte") + '">Abrir a tese</a>' : "") +
+        (j.status && j.status !== "confirmado" ? '<span class="pill warn j-status">Não confirmado</span>' : "") +
+        "</li>"
+      ).join("") + "</ul></section>";
   }
 
   function simHTML(d) {
@@ -910,7 +961,7 @@
       const key = iso(dt);
       if (dt.getMonth() !== m - 1) { html += '<div class="cal-cell cal-empty" aria-hidden="true"></div>'; continue; }
       const d = dayByDate(key);
-      if (!d) {
+      if (!d || !inPlanView(d)) {
         html += '<div class="cal-cell cal-mute" aria-label="Sem aula"><span class="cal-cell-top"><span class="cal-num">' + dt.getDate() + '</span></span><span class="cal-sr">Sem aula</span></div>';
         continue;
       }
@@ -968,6 +1019,10 @@
     if (!has) {
       html += '<div class="cal-empty"><p>Nenhum dia do plano neste mês.</p><button class="btn" type="button" data-cal-today="1">Voltar para hoje</button></div>';
     } else {
+      const corte = META.corte || "";
+      if (corte && CAL.month === corte.slice(0, 7) && todayISO() <= iso(new Date(parseISO(corte).getTime() + 6 * 864e5))) {
+        html += '<p class="cal-plan-note">Novo cronograma PGE Aprovação a partir de ' + br(corte) + ".</p>";
+      }
       html += calGridHTML();
       html += calLegendHTML();
       html += '<p class="cal-help">Toque em um dia para ver a meta completa.</p>';
@@ -1116,12 +1171,18 @@
     const first = new Date(y, m - 1, 1);
     const start = new Date(y, m - 1, 1 - first.getDay());
     let html = '<div class="cp-dows">' + CAL_DOW.map((x) => "<span>" + x + "</span>").join("") + "</div><div class=\"cp-grid\">";
+    let lastWeek = null;
     for (let i = 0; i < 42; i++) {
       const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
       if (dt.getMonth() !== m - 1) { html += '<div class="cp-cell cp-empty"></div>'; continue; }
       const key = iso(dt);
       const d = dayByDate(key);
       if (!d) { html += '<div class="cp-cell cp-mute"><b>' + dt.getDate() + "</b></div>"; continue; }
+      if (d.semana && d.semana !== lastWeek) {
+        lastWeek = d.semana;
+        const w = weekMeta(d.semana);
+        html += '<div class="cp-week">Semana ' + String(d.semana).padStart(2, "0") + (w && w.de && w.ate ? " · " + br(w.de) + " a " + br(w.ate) : "") + "</div>";
+      }
       let subj = "";
       if (d.kind === "simulado") {
         const q = (d.simulado && d.simulado.questoes) || 50;
@@ -1136,6 +1197,7 @@
         '<strong class="cp-subj">' + esc(subj) + "</strong>" +
         '<span class="cp-meta">' + esc(calMetaParts(d).long) + "</span>" +
         (key === CAL.today ? "<em>Hoje</em>" : "") +
+        (d.plano === "anterior" ? "<em>Plano anterior</em>" : "") +
         (d.revisao15 ? "<em>REV 15d</em>" : "") +
         (isDayDone(d) ? "<em>Concluído</em>" : "") + "</div>";
     }
@@ -1154,16 +1216,83 @@
     setTimeout(() => window.print(), 80);
   }
 
+  function planLabelHTML() {
+    if (!PLANO_ATIVO) return "";
+    const diasProva = daysLeft();
+    return '<div class="plan-label">' +
+      '<div class="plan-label-main"><p class="plan-active">' + esc(planActiveLabel()) + "</p>" +
+      '<p class="plan-prova">Prova em ' + br(META.prova) + " · " + diasProva + " dias</p></div>" +
+      '<button class="icon-btn plan-info-btn" type="button" data-plan-info="1" aria-label="Sobre este cronograma">' + ICON.info + "</button>" +
+      (planNavegavel().length > 1 ? '<button class="btn plan-switch-btn" type="button" data-plan-switch="1">Trocar cronograma</button>' : "") +
+      "</div>";
+  }
+
+  function openPlanInfo() {
+    if (sheet.open) { reopening = true; sheet.close(); }
+    const p = PLANO_ATIVO;
+    const mat = META.material || {};
+    const discs = [...new Set(DAYS.filter((d) => d.plano === (p && p.id) && d.kind === "plano").map((d) => d.foco[0]).filter(Boolean))];
+    $("#sheetDate").textContent = "Cronograma ativo";
+    $("#sheetTitle").textContent = "Sobre este cronograma";
+    $("#sheetBody").innerHTML =
+      '<dl class="plan-facts">' +
+      "<dt>Fonte</dt><dd>" + esc((p && p.fonte) || "Material enviado pela Mariana") + "</dd>" +
+      "<dt>Início</dt><dd>" + (p ? br(p.inicio) : "—") + "</dd>" +
+      "<dt>Prova</dt><dd>" + br(META.prova) + "</dd>" +
+      "<dt>Semanas recebidas</dt><dd>" + (mat.semanasRecebidas || 0) + " de " + (mat.semanas || planWeekTotal()) + "</dd>" +
+      "<dt>Cobertura do edital</dt><dd>Disciplinas já no cronograma: " + esc(discs.map(pretty).join(", ")) + ".</dd>" +
+      "<dt>Fora do edital</dt><dd>Nenhum item identificado como fora do edital até agora.</dd>" +
+      "<dt>Material ilegível</dt><dd>" + (mat.materiaisIlegiveis ? mat.materiaisIlegiveis + " material não pôde ser lido." : "Nenhum material ficou ilegível.") + "</dd>" +
+      "<dt>Português</dt><dd>O material do PGE Aprovação ainda não trouxe Português; por isso ele entra como revisão semanal do plano anterior.</dd>" +
+      "<dt>Histórico</dt><dd>Os dias antes de " + br(META.corte || (p && p.inicio) || "") + " ficam guardados com o selo “Plano anterior”. Progresso, notas, erros e simulados não mudam.</dd>" +
+      "</dl>" +
+      '<div class="btn-row"><button class="btn" type="button" data-close="1">Fechar</button></div>';
+    if (typeof sheet.showModal === "function") sheet.showModal(); else sheet.setAttribute("open", "");
+  }
+
+  function openPlanSwitch() {
+    if (planNavegavel().length < 2) return;
+    if (sheet.open) { reopening = true; sheet.close(); }
+    $("#sheetDate").textContent = "Cronograma";
+    $("#sheetTitle").textContent = "Trocar cronograma";
+    const cur = PLAN_VIEW === "ativo" && PLANO_ATIVO ? PLANO_ATIVO.id : PLAN_VIEW;
+    $("#sheetBody").innerHTML = '<div class="plan-cards" role="group" aria-label="Escolher cronograma de leitura">' +
+      planNavegavel().map((p) =>
+        '<div class="plan-card' + (cur === p.id ? " is-active" : "") + '">' +
+        "<strong>" + esc(p.nome) + "</strong>" +
+        '<span class="mini">' + br(p.inicio) + " a " + br(p.fim) + "</span>" +
+        '<span class="plan-card-foot">' + (cur === p.id ? '<span class="pill ok">Ativo</span>' : '<button class="btn" type="button" data-plan-pick="' + esc(p.id) + '">Ver</button>') + "</span></div>"
+      ).join("") + "</div>" +
+      (cur !== (PLANO_ATIVO && PLANO_ATIVO.id) ? '<div class="btn-row"><button class="btn ghost" type="button" data-plan-pick="ativo">Voltar ao cronograma ativo</button></div>' : "");
+    if (typeof sheet.showModal === "function") sheet.showModal(); else sheet.setAttribute("open", "");
+  }
+
+  function pickPlan(id) {
+    PLAN_VIEW = id === "ativo" ? "ativo" : (PLANOS.some((p) => p.id === id) ? id : "ativo");
+    planSave();
+    closeSheet();
+    VIEWS.cronograma();
+    const live = $("#planLive");
+    if (live) live.textContent = PLAN_VIEW === "ativo" ? "Cronograma " + (PLANO_ATIVO ? PLANO_ATIVO.nome : "") + " ativo." : "Cronograma " + planName(PLAN_VIEW) + " ativo.";
+  }
+
   function cronHeadHTML() {
     return '<div class="cron-head">' + calToggleHTML() +
       (hasGuide()
         ? '<button class="btn guide-entry-btn" type="button" data-guide-open="1" aria-label="Abrir Guia da FUNDATEC">' +
           ICON.book + '<span class="guide-lbl-short">Guia FUNDATEC</span><span class="guide-lbl-long">Guia da FUNDATEC</span></button>'
         : "") +
-      "</div>";
+      "</div>" + planLabelHTML() + '<p class="visually-hidden" id="planLive" aria-live="polite"></p>';
   }
 
   VIEWS.cronograma = function () {
+    if (!PLANO_ATIVO || !DAYS.length) {
+      view.classList.remove("is-cal");
+      view.innerHTML = '<div class="card"><p class="kicker">Cronograma</p><h2>O cronograma está em preparação.</h2>' +
+        '<p class="b-text">Assim que o material chegar, os dias aparecem aqui. Você pode pedir pelo canal Fale com o Prumo.</p></div>';
+      updateAgentFab();
+      return;
+    }
     ensureCal();
     view.classList.toggle("is-cal", viewName === "cronograma" && CAL.mode === "calendar");
     if (CAL.mode === "calendar") {
@@ -1193,9 +1322,25 @@
     });
   };
 
+  function weekBandHTML(n) {
+    const w = weekMeta(n);
+    if (!w) return "";
+    const all = weekDays(n);
+    const done = all.filter(isDayDone).length;
+    const now = planWeekNow();
+    const isNow = now && now.n === n;
+    return '<h2 class="week-band' + (isNow ? " is-now" : "") + '" aria-label="Semana ' + n + " de " + planWeekTotal() +
+      (w.de && w.ate ? ", " + br(w.de) + " a " + br(w.ate) : "") + '">' +
+      "<span>Semana " + String(n).padStart(2, "0") + (w.de && w.ate ? " · " + br(w.de) + " a " + br(w.ate) : "") + "</span>" +
+      '<span class="week-count">' + done + "/" + all.length + " dias concluídos</span>" +
+      (isNow ? '<button class="btn ghost week-today" type="button" data-week-today="1">Ir para hoje</button>' : "") +
+      "</h2>";
+  }
+
   function renderList(q) {
     const term = (q || "").toLowerCase();
     const rows = DAYS.filter((d) => {
+      if (!inPlanView(d)) return false;
       const okDisc = filter === "Todas" || d.foco.indexOf(filter) >= 0;
       if (!okDisc) return false;
       if (!term) return true;
@@ -1204,13 +1349,36 @@
     });
     let html = "";
     let month = "";
+    let semana = null;
+    let grupo = false;
     rows.forEach((d) => {
-      if (d.mes !== month) {
-        month = d.mes;
-        html += '<div class="sticky-month">' + month.charAt(0).toUpperCase() + month.slice(1) + "</div>";
+      let faixa = "";
+      if (d.plano === (PLANO_ATIVO && PLANO_ATIVO.id)) {
+        if (d.semana && d.semana !== semana) {
+          semana = d.semana;
+          month = "";
+          faixa = weekBandHTML(d.semana);
+        }
+      } else {
+        semana = null;
+        if (d.mes !== month) {
+          month = d.mes;
+          faixa = '<div class="sticky-month">' + month.charAt(0).toUpperCase() + month.slice(1) + "</div>";
+        }
+      }
+      if (faixa) {
+        if (grupo) html += "</section>";
+        html += '<section class="list-group">' + faixa;
+        grupo = true;
       }
       html += dayCard(d, { chev: true });
     });
+    if (grupo) html += "</section>";
+    if (rows.length && PLANO_ATIVO && PLAN_VIEW === "ativo") {
+      const prox = planWeekTotal() + 1;
+      html += '<div class="week-pending" role="note"><strong>Semana ' + String(prox).padStart(2, "0") + " · aguardando o material</strong>" +
+        "<span>Chega quando a Mariana enviar os PDFs restantes.</span></div>";
+    }
     $("#list").innerHTML = html || '<p class="muted">Nada encontrado com esse filtro.</p>';
   }
 
@@ -1853,6 +2021,7 @@
   };
 
 const BACKLOG = [
+    { s: "done", w: "Hoje", t: "Cronograma na ordem do material PGE Aprovação", d: "A partir de 14/12, os dias seguem as semanas do material enviado pela Mariana, com Português e jurisprudência dentro do dia, faixa de semana na lista e o histórico anterior preservado com o selo Plano anterior." },
     { s: "done", w: "Hoje", t: "Observações do dia com salvamento automático", d: "Anote no próprio dia com contador, estados de salvamento, rascunho no aparelho, aviso de erro e impressão como texto. Só você vê, por conta e concurso." },
     { s: "done", w: "Hoje", t: "Cronograma recomeça na segunda 07/12", d: "Todas as matérias voltam ao primeiro tópico em 07/12; 04/12 e 05/12 ficam como histórico e o simulado de 06/12 não muda." },
     { s: "done", w: "Hoje", t: "Calendário maior com matérias visíveis", d: "Células ampliadas no celular, tablet e desktop mostrando as matérias do dia sem cortar, selos sem sobreposição e impressão mensal completa." },
@@ -2175,10 +2344,13 @@ const BACKLOG = [
     $("#sheetTitle").textContent = d.titulo;
     $("#sheetBody").innerHTML =
       '<div class="meta" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' + chipsDay(d) +
+      (d.plano === "anterior" ? '<span class="pill plan-pill">Plano anterior</span>' : "") +
       '<span class="pill brand">' + d.blocks.reduce((n, b) => n + b.min, 0) + " min</span></div>" +
       reviewBanner(d) + simHTML(d) +
+      (d.remarcado ? '<p class="day-remarcado">' + ICON.info + " Aula remarcada do material: o simulado deste dia venceu a data e esta aula passou para o dia seguinte.</p>" : "") +
       (d.obs ? '<p class="b-text" style="margin-bottom:12px">' + esc(d.obs) + "</p>" : "") +
       blocksHTML(d) +
+      jurisHTML(d) +
       '<div class="day-note">' +
       '<div class="day-note-editor">' +
       '<label for="dayNote">Observações do dia</label>' +
@@ -2790,9 +2962,19 @@ const BACKLOG = [
 
   /* ---------------- events ---------------- */
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close],[data-lesson],[data-read-section],[data-lesson-jump],[data-q-choice],[data-answer],[data-next-q],[data-retry-wrong],[data-sim-choice],[data-sim-prev],[data-sim-next],[data-sim-jump],[data-sim-finish],[data-conc-open],[data-conc-close],[data-conc-pick],[data-cal-mode],[data-cal-prev],[data-cal-next],[data-cal-today],[data-cal-print],[data-cal-pan],[data-guide-open],[data-guide-back],[data-guide-retry],[data-guide-clear],[data-guide-print],[data-guide-jump]");
+    const t = e.target.closest("[data-plan-info],[data-plan-switch],[data-plan-pick],[data-week-today],[data-open],[data-check],[data-nav],[data-complete-day],[data-timer],[data-simstart],[data-checkin],[data-print],[data-del],[data-disc],[data-score],[data-print-review],[data-close],[data-lesson],[data-read-section],[data-lesson-jump],[data-q-choice],[data-answer],[data-next-q],[data-retry-wrong],[data-sim-choice],[data-sim-prev],[data-sim-next],[data-sim-jump],[data-sim-finish],[data-conc-open],[data-conc-close],[data-conc-pick],[data-cal-mode],[data-cal-prev],[data-cal-next],[data-cal-today],[data-cal-print],[data-cal-pan],[data-guide-open],[data-guide-back],[data-guide-retry],[data-guide-clear],[data-guide-print],[data-guide-jump]");
     if (!t) return;
 
+    if (t.dataset.planInfo) return openPlanInfo();
+    if (t.dataset.planSwitch) return openPlanSwitch();
+    if (t.dataset.planPick) return pickPlan(t.dataset.planPick);
+    if (t.dataset.weekToday) {
+      const alvo = document.querySelector('.week-band.is-now') || document.querySelector('.sticky-month');
+      const hojeCard = document.querySelector('[data-open="' + todayISO() + '"]');
+      if (hojeCard) hojeCard.scrollIntoView({ block: "start", behavior: "smooth" });
+      else if (alvo) alvo.scrollIntoView({ block: "start", behavior: "smooth" });
+      return;
+    }
     if (t.dataset.guideOpen) return openGuide();
     if (t.dataset.guideBack) return backToCronograma();
     if (t.dataset.guideRetry) return VIEWS.guia();

@@ -1,0 +1,72 @@
+{
+  "fonte": "Material PGE Aprovação (PGM Caxias do Sul) enviado pela Mariana no canal Fale com o Prumo",
+  "revisao": "2026-12-11",
+  "observacao": "Ordem e conteúdo extraídos dos cronogramas semanais 01 a 06. Tópicos marcados com dias=2 no material original ('o estudo deve se dividir em 2 dias').",
+  "semanas": [
+    {
+      "n": 1,
+      "recebida": true,
+      "topicos": [
+        { "disc": "DIREITO ADMINISTRATIVO", "tema": "Licitações", "dias": 2, "detalhe": "Lei nº 14.133/2021: conceito, princípios, modalidades e procedimentos licitatórios, dispensa e inexigibilidade, contratos e instrumentos auxiliares. Material revisado até 03/11/2026." },
+        { "disc": "DIREITO PROCESSUAL CIVIL", "tema": "Processo nos tribunais", "dias": 1 },
+        { "disc": "DIREITO PROCESSUAL CIVIL", "tema": "Intervenção de terceiros", "dias": 2, "detalhe": "CPC/2015: assistência, denunciação da lide, chamamento ao processo, incidente de desconsideração da personalidade jurídica, amicus curiae, oposição e nomeação à autoria." },
+        { "disc": "DIREITO CONSTITUCIONAL", "tema": "Controle de constitucionalidade", "dias": 2 }
+      ]
+    },
+    {
+      "n": 2,
+      "recebida": true,
+      "topicos": [
+        { "disc": "DIREITO CONSTITUCIONAL", "tema": "Princípios Fundamentais e Teoria dos Direitos Fundamentais", "dias": 1 },
+        { "disc": "DIREITO CONSTITUCIONAL", "tema": "Direitos Sociais", "dias": 2 },
+        { "disc": "DIREITO TRIBUTÁRIO", "tema": "Execução fiscal e processo tributário", "dias": 2 },
+        { "disc": "DIREITO CONSTITUCIONAL", "tema": "Organização do Estado Brasileiro", "dias": 2 }
+      ]
+    },
+    {
+      "n": 3,
+      "recebida": true,
+      "topicos": [
+        { "disc": "DIREITO ADMINISTRATIVO", "tema": "Intervenção do Estado na propriedade", "dias": 1 },
+        { "disc": "DIREITO E PROCESSO DO TRABALHO", "tema": "Execução trabalhista", "dias": 1 },
+        { "disc": "DIREITO TRIBUTÁRIO", "tema": "Impostos municipais", "dias": 1 },
+        { "disc": "DIREITO AMBIENTAL E URBANÍSTICO", "tema": "Responsabilidade Civil Ambiental", "dias": 1 },
+        { "disc": "DIREITO ADMINISTRATIVO", "tema": "Bens públicos", "dias": 1 },
+        { "disc": "DIREITO CONSTITUCIONAL", "tema": "Poder Executivo", "dias": 1 }
+      ]
+    },
+    {
+      "n": 4,
+      "recebida": true,
+      "topicos": [
+        { "disc": "DIREITO ADMINISTRATIVO", "tema": "Improbidade administrativa", "dias": 2 },
+        { "disc": "DIREITO PROCESSUAL CIVIL", "tema": "Sentença e Coisa Julgada", "dias": 1 },
+        { "disc": "DIREITO CONSTITUCIONAL", "tema": "Poder Judiciário", "dias": 1 },
+        { "disc": "DIREITO TRIBUTÁRIO", "tema": "Reforma Tributária", "dias": 2 }
+      ]
+    },
+    {
+      "n": 5,
+      "recebida": true,
+      "topicos": [
+        { "disc": "DIREITO CONSTITUCIONAL", "tema": "Poder e processo legislativo", "dias": 2 },
+        { "disc": "DIREITO PROCESSUAL CIVIL", "tema": "Sujeitos do processo e competência", "dias": 1 },
+        { "disc": "DIREITO PROCESSUAL CIVIL", "tema": "Honorários advocatícios", "dias": 1 },
+        { "disc": "DIREITO E PROCESSO DO TRABALHO", "tema": "Duração do trabalho", "dias": 1 },
+        { "disc": "DIREITO CIVIL", "tema": "Fatos Jurídicos - Negócio Jurídico", "dias": 2 }
+      ]
+    },
+    {
+      "n": 6,
+      "recebida": true,
+      "topicos": [
+        { "disc": "DIREITO CIVIL", "tema": "Fatos Jurídicos – Prescrição, Decadência e Prova", "dias": 1 },
+        { "disc": "DIREITO CIVIL", "tema": "Pessoas Naturais e Jurídicas", "dias": 2 },
+        { "disc": "DIREITO AMBIENTAL E URBANÍSTICO", "tema": "Política Nacional do Meio Ambiente", "dias": 1 },
+        { "disc": "DIREITO AMBIENTAL E URBANÍSTICO", "tema": "Sistema Nacional de Unidades de Conservação", "dias": 1 },
+        { "disc": "DIREITO CONSTITUCIONAL", "tema": "Defesa do Estado e das Instituições Democráticas", "dias": 1 },
+        { "disc": "DIREITO ADMINISTRATIVO", "tema": "Servidores públicos", "dias": 2 }
+      ]
+    }
+  ]
+}
