@@ -2,7 +2,23 @@
 (function () {
   "use strict";
 
-  const D = window.PLANO;
+  const PLAN_SAVE_KEY = "pp1108.v1.planoSalvo";
+  let D = window.PLANO;
+  let D_COPIA = false, D_COPIA_DATA = "";
+  if (!D || !Array.isArray(D.dias)) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(PLAN_SAVE_KEY) || "null");
+      if (raw && raw.plano && Array.isArray(raw.plano.dias)) { D = raw.plano; D_COPIA = true; D_COPIA_DATA = raw.salvoEm || ""; }
+    } catch (e) {}
+  }
+  if (!D || !Array.isArray(D.dias)) {
+    const v = document.getElementById("view");
+    if (v) v.innerHTML = '<div class="card" style="padding:20px"><h2>Não consegui carregar o cronograma.</h2>' +
+      '<p class="b-text">Verifique a conexão e tente de novo.</p>' +
+      '<div class="btn-row"><button class="btn primary" type="button" onclick="location.reload()">Tentar de novo</button></div></div>';
+    return;
+  }
+  try { localStorage.setItem(PLAN_SAVE_KEY, JSON.stringify({ salvoEm: new Date().toISOString().slice(0, 10), plano: D })); } catch (e) {}
   const DAYS = D.dias;
   const META = D.meta;
   const PROVA = new Date(META.prova + "T00:00:00");
@@ -1231,7 +1247,9 @@
     if (sheet.open) { reopening = true; sheet.close(); }
     const p = PLANO_ATIVO;
     const mat = META.material || {};
-    const discs = [...new Set(DAYS.filter((d) => d.plano === (p && p.id) && d.kind === "plano").map((d) => d.foco[0]).filter(Boolean))];
+    const posCorte = DAYS.filter((d) => d.data >= (META.corte || ""));
+    const discs = [...new Set(posCorte.flatMap((d) => d.foco || []))];
+    const complementares = ["Municipal", "Previdenciário", "Difusos", "Financeiro"].filter((x) => discs.indexOf(x) >= 0);
     $("#sheetDate").textContent = "Cronograma ativo";
     $("#sheetTitle").textContent = "Sobre este cronograma";
     $("#sheetBody").innerHTML =
@@ -1240,8 +1258,10 @@
       "<dt>Início</dt><dd>" + (p ? br(p.inicio) : "—") + "</dd>" +
       "<dt>Prova</dt><dd>" + br(META.prova) + "</dd>" +
       "<dt>Semanas recebidas</dt><dd>" + (mat.semanasRecebidas || 0) + " de " + (mat.semanas || planWeekTotal()) + "</dd>" +
-      "<dt>Cobertura do edital</dt><dd>Disciplinas já no cronograma: " + esc(discs.map(pretty).join(", ")) + ".</dd>" +
-      "<dt>Fora do edital</dt><dd>Nenhum item identificado como fora do edital até agora.</dd>" +
+      "<dt>Cobertura do edital</dt><dd>Disciplinas do cronograma a partir do corte: " + esc(discs.join(", ")) + ". " +
+      (complementares.length ? esc(complementares.join(", ")) + " entram como cobertura do plano anterior nos dias de revisão. " : "") +
+      "A cobertura completa depende das semanas que ainda vão chegar pelo canal.</dd>" +
+      "<dt>Fora do edital</dt><dd>Nenhum item do material foi identificado como fora do edital até agora.</dd>" +
       "<dt>Material ilegível</dt><dd>" + (mat.materiaisIlegiveis ? mat.materiaisIlegiveis + " material não pôde ser lido." : "Nenhum material ficou ilegível.") + "</dd>" +
       "<dt>Português</dt><dd>O material do PGE Aprovação ainda não trouxe Português; por isso ele entra como revisão semanal do plano anterior.</dd>" +
       "<dt>Histórico</dt><dd>Os dias antes de " + br(META.corte || (p && p.inicio) || "") + " ficam guardados com o selo “Plano anterior”. Progresso, notas, erros e simulados não mudam.</dd>" +
@@ -1273,7 +1293,10 @@
     closeSheet();
     VIEWS.cronograma();
     const live = $("#planLive");
-    if (live) live.textContent = PLAN_VIEW === "ativo" ? "Cronograma " + (PLANO_ATIVO ? PLANO_ATIVO.nome : "") + " ativo." : "Cronograma " + planName(PLAN_VIEW) + " ativo.";
+    if (live) {
+      live.textContent = "";
+      setTimeout(() => { live.textContent = PLAN_VIEW === "ativo" ? "Cronograma " + (PLANO_ATIVO ? PLANO_ATIVO.nome : "") + " ativo." : "Cronograma " + planName(PLAN_VIEW) + " ativo."; }, 60);
+    }
   }
 
   function cronHeadHTML() {
@@ -1282,7 +1305,7 @@
         ? '<button class="btn guide-entry-btn" type="button" data-guide-open="1" aria-label="Abrir Guia da FUNDATEC">' +
           ICON.book + '<span class="guide-lbl-short">Guia FUNDATEC</span><span class="guide-lbl-long">Guia da FUNDATEC</span></button>'
         : "") +
-      "</div>" + planLabelHTML() + '<p class="visually-hidden" id="planLive" aria-live="polite"></p>';
+      "</div>" + planLabelHTML();
   }
 
   VIEWS.cronograma = function () {
@@ -1375,7 +1398,7 @@
     });
     if (grupo) html += "</section>";
     if (rows.length && PLANO_ATIVO && PLAN_VIEW === "ativo") {
-      const prox = planWeekTotal() + 1;
+      const prox = Math.max(0, ...((PLANO_ATIVO.semanas || []).map((s) => s.n))) + 1;
       html += '<div class="week-pending" role="note"><strong>Semana ' + String(prox).padStart(2, "0") + " · aguardando o material</strong>" +
         "<span>Chega quando a Mariana enviar os PDFs restantes.</span></div>";
     }
@@ -2346,6 +2369,10 @@ const BACKLOG = [
       '<div class="meta" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' + chipsDay(d) +
       (d.plano === "anterior" ? '<span class="pill plan-pill">Plano anterior</span>' : "") +
       '<span class="pill brand">' + d.blocks.reduce((n, b) => n + b.min, 0) + " min</span></div>" +
+      (d.kind === "plano" && d.semana && weekMeta(d.semana)
+        ? '<div class="sheet-week">Semana ' + String(d.semana).padStart(2, "0") + " de " + String(planWeekTotal()).padStart(2, "0") +
+          " · " + br(weekMeta(d.semana).de) + " a " + br(weekMeta(d.semana).ate) + "</div>"
+        : "") +
       reviewBanner(d) + simHTML(d) +
       (d.remarcado ? '<p class="day-remarcado">' + ICON.info + " Aula remarcada do material: o simulado deste dia venceu a data e esta aula passou para o dia seguinte.</p>" : "") +
       (d.obs ? '<p class="b-text" style="margin-bottom:12px">' + esc(d.obs) + "</p>" : "") +
@@ -2934,6 +2961,14 @@ const BACKLOG = [
   }
 
   async function boot() {
+    if (D_COPIA) {
+      const b = document.createElement("div");
+      b.className = "plan-copy-note";
+      b.innerHTML = "<span>Mostrando o cronograma salvo de " + (D_COPIA_DATA ? br(D_COPIA_DATA).slice(0, 5) : "hoje") + ".</span>" +
+        '<button class="btn" type="button" onclick="location.reload()">Tentar de novo</button>';
+      const main = document.querySelector(".main") || document.getElementById("app");
+      if (main) main.prepend(b);
+    }
     renderChrome();
     go("hoje");
     setSyncState(navigator.onLine ? "Sincronizando…" : "Sem conexão — salvo no aparelho");
