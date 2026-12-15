@@ -2039,11 +2039,12 @@
       (lessonRows.length ? lessonRows.map((date) => {
         const l = S.lessons[date];
         return '<div class="err-item"><div class="top"><strong>' + br(date) + '</strong><span class="pill ' + (l.completed ? "ok" : "brand") + '">' + (l.hits || 0) + "/" + (l.total || 20) + '</span></div>' +
-          '<p class="mini">' + (l.completed ? "Aula concluída" : "Em andamento") + (l.seconds ? " · " + Math.max(1, Math.round(l.seconds / 60)) + " min" : "") + '</p></div>';
+          '<p class="mini">' + (l.completed ? "Aula concluída" : (!(l.hits || 0) && !(l.seconds || 0) ? "Não iniciada" : "Em andamento")) + (l.seconds ? " · " + Math.max(1, Math.round(l.seconds / 60)) + " min" : "") + '</p></div>';
       }).join("") : '<p class="muted">Nenhuma aula respondida ainda. Abra a aula do dia em Hoje.</p>');
   };
 
 const BACKLOG = [
+    { s: "done", w: "Hoje", t: "Ajustes de acessibilidade e tela", d: "Folha do dia ocupando a largura toda no celular, menu lateral prendendo o foco com Esc para fechar, aulas não iniciadas identificadas no Desempenho e botão Sair com alvo de 48 px." },
     { s: "done", w: "Hoje", t: "Cronograma na ordem do material PGE Aprovação", d: "A partir de 14/12, os dias seguem as semanas do material enviado pela Mariana, com Português e jurisprudência dentro do dia, faixa de semana na lista e o histórico anterior preservado com o selo Plano anterior." },
     { s: "done", w: "Hoje", t: "Observações do dia com salvamento automático", d: "Anote no próprio dia com contador, estados de salvamento, rascunho no aparelho, aviso de erro e impressão como texto. Só você vê, por conta e concurso." },
     { s: "done", w: "Hoje", t: "Cronograma recomeça na segunda 07/12", d: "Todas as matérias voltam ao primeiro tópico em 07/12; 04/12 e 05/12 ficam como histórico e o simulado de 06/12 não muda." },
@@ -3111,7 +3112,7 @@ const BACKLOG = [
   function currentView() { return viewName; }
 
   $$(".nav-item").forEach((b) =>
-    b.addEventListener("click", () => { viewName = b.dataset.view; go(viewName); })
+    b.addEventListener("click", () => { viewName = b.dataset.view; go(viewName); if (sidebar.classList.contains("open")) closeMenu(false); })
   );
 
   const simStayBtn = $("#simStay");
@@ -3134,10 +3135,30 @@ const BACKLOG = [
   /* menu */
   const sidebar = $("#sidebar");
   const scrim = $("#scrim");
-  function openMenu() { sidebar.classList.add("open"); scrim.hidden = false; $("#menuBtn").setAttribute("aria-expanded", "true"); }
-  function closeMenu() { sidebar.classList.remove("open"); scrim.hidden = true; $("#menuBtn").setAttribute("aria-expanded", "false"); }
-  $("#menuBtn").addEventListener("click", () => (sidebar.classList.contains("open") ? closeMenu() : openMenu()));
-  scrim.addEventListener("click", closeMenu);
+  const menuBtn = $("#menuBtn");
+  const mainEl = $(".main");
+  const menuBehind = () => [$(".agent-fab")].filter(Boolean);
+  function openMenu() {
+    sidebar.classList.add("open"); scrim.hidden = false; menuBtn.setAttribute("aria-expanded", "true");
+    document.body.classList.add("menu-open");
+    if (mainEl) mainEl.inert = true;
+    menuBehind().forEach((el) => { el.inert = true; });
+    const first = sidebar.querySelector(".nav-item");
+    if (first) first.focus();
+  }
+  function closeMenu(restoreFocus = true) {
+    const wasOpen = sidebar.classList.contains("open");
+    sidebar.classList.remove("open"); scrim.hidden = true; menuBtn.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("menu-open");
+    if (mainEl) mainEl.inert = false;
+    menuBehind().forEach((el) => { el.inert = false; });
+    if (wasOpen && restoreFocus) menuBtn.focus();
+  }
+  menuBtn.addEventListener("click", () => (sidebar.classList.contains("open") ? closeMenu() : openMenu()));
+  scrim.addEventListener("click", () => closeMenu());
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && sidebar.classList.contains("open")) { e.preventDefault(); closeMenu(); }
+  });
   $("#collapseBtn").addEventListener("click", () => {
     app.classList.toggle("collapsed");
     try { localStorage.setItem(KEY + ".collapsed", app.classList.contains("collapsed") ? "1" : "0"); } catch (e) {}

@@ -2,6 +2,10 @@
 
 Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.app (login por e-mail e senha).
 
+## Prioridade da semana — 14/12 a 20/12
+
+0. **P1 · Correções da auditoria de UX/UI de 15/12** — Engenheiro — folha do dia em largura cheia no celular (`<=767 px`), menu lateral com foco preso e Esc, aula não iniciada no Desempenho (0/20 e sem minutos) e botão "Sair" com 48 px. Sem migração e sem tocar em dados. Estado (15/12): implementado e testado localmente; deploy dentro do limite diário.
+
 ## Prioridade da semana — 11/12 a 13/12
 
 0. **P0 · Cronograma na ordem do material PGE Aprovação (pedido da Mariana, 11/12)** — UX (spec `spec-cronograma-pge.md`), Orquestrador (decisões de corte) e Engenheiro (cartão `a68a3e86`) — plano versionado com corte em 14/12: dias a partir do corte seguem a ordem das semanas 01–06 do material, simulados existentes vencem a data (aula remarcada), histórico anterior com selo "Plano anterior", Português e jurisprudência dentro do dia, faixa de semana sticky na lista, rótulo "Cronograma ativo" e folha "Sobre este cronograma". Progresso, notas, erros e simulados não são regravados. Estado (11/12): implementado, testes locais passando; aguardando revisão do QA antes do deploy.
