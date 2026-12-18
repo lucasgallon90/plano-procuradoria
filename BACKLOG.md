@@ -4,7 +4,9 @@ Plataforma de estudos para concursos. Produção: https://prumo-estudos.vercel.a
 
 ## Prioridade da semana — 14/12 a 20/12
 
-0. **P1 · Correções da auditoria de UX/UI de 15/12** — Engenheiro — folha do dia em largura cheia no celular (`<=767 px`), menu lateral com foco preso e Esc, aula não iniciada no Desempenho (0/20 e sem minutos) e botão "Sair" com 48 px. Sem migração e sem tocar em dados. Estado (15/12): implementado e testado localmente; deploy dentro do limite diário.
+0. **P0 · Cronograma PGE reiniciado com o material novo (pedido da Mariana, 18/12)** — Engenheiro e Orquestrador — o dia 1 recomeça em 18/12 na ordem das semanas 01–06 do material, com os PDFs novos de Processo nos tribunais e Controle de constitucionalidade integrados. O plano PGE anterior (14–17/12, sem progresso) é substituído; histórico até 13/12, simulados, aulas, progresso, notas e check-in ficam intactos. Estado (18/12): implementado e testado; deploy dentro do limite diário.
+
+1. **P1 · Correções da auditoria de UX/UI de 15/12** — Engenheiro — folha do dia em largura cheia no celular (`<=767 px`), menu lateral com foco preso e Esc, aula não iniciada no Desempenho (0/20 e sem minutos) e botão "Sair" com 48 px. Sem migração e sem tocar em dados. Estado (15/12): implementado e testado localmente; deploy dentro do limite diário.
 
 ## Prioridade da semana — 11/12 a 13/12
 

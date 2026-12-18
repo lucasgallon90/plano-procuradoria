@@ -2044,6 +2044,7 @@
   };
 
 const BACKLOG = [
+    { s: "done", w: "Hoje", t: "Cronograma PGE reiniciado com o material novo", d: "A partir de 18/12, o dia 1 recomeça na ordem das semanas do material PGE Aprovação, agora com os conteúdos de Processo nos tribunais e Controle de constitucionalidade. Simulados, aulas, progresso, notas e check-in da Mariana ficam intactos." },
     { s: "done", w: "Hoje", t: "Ajustes de acessibilidade e tela", d: "Folha do dia ocupando a largura toda no celular, menu lateral prendendo o foco com Esc para fechar, aulas não iniciadas identificadas no Desempenho e botão Sair com alvo de 48 px." },
     { s: "done", w: "Hoje", t: "Cronograma na ordem do material PGE Aprovação", d: "A partir de 14/12, os dias seguem as semanas do material enviado pela Mariana, com Português e jurisprudência dentro do dia, faixa de semana na lista e o histórico anterior preservado com o selo Plano anterior." },
     { s: "done", w: "Hoje", t: "Observações do dia com salvamento automático", d: "Anote no próprio dia com contador, estados de salvamento, rascunho no aparelho, aviso de erro e impressão como texto. Só você vê, por conta e concurso." },

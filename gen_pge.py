@@ -17,7 +17,8 @@ import re
 import shutil
 from datetime import date, timedelta
 
-CUT = date(2026, 12, 14)
+CUT = date(2026, 12, 18)
+OLD_PGE_START = date(2026, 12, 14)
 PROVA = date(2027, 1, 24)
 DOW = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
 MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
@@ -71,6 +72,14 @@ def br(iso):
 def main():
     plano = load_plano()
     dias = plano["dias"]
+    # Substituição integral do plano PGE anterior (pedido da Mariana, 18/12):
+    # os dias do plano antigo entre 14/12 e a véspera do novo corte saem da
+    # linha do tempo. Nenhum deles tem progresso (day_progress só até 28/11).
+    dias[:] = [x for x in dias if not (
+        OLD_PGE_START.isoformat() <= x["data"] < CUT.isoformat()
+        and x.get("plano") == "pge-aprovacao-2027"
+        and x.get("kind") == "plano"
+    )]
     by_date = {x["data"]: x for x in dias}
     material = json.load(open("material-pge/semanas.json", encoding="utf-8"))
     semanas = {w["n"]: w for w in material["semanas"]}

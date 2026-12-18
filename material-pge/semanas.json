@@ -1,16 +1,16 @@
 {
   "fonte": "Material PGE Aprovação (PGM Caxias do Sul) enviado pela Mariana no canal Fale com o Prumo",
-  "revisao": "2026-12-11",
-  "observacao": "Ordem e conteúdo extraídos dos cronogramas semanais 01 a 06. Tópicos marcados com dias=2 no material original ('o estudo deve se dividir em 2 dias').",
+  "revisao": "2026-12-18",
+  "observacao": "Ordem e conteúdo extraídos dos cronogramas semanais 01 a 06 e dos PDFs de conteúdo enviados no canal. Tópicos marcados com dias=2 no material original ('o estudo deve se dividir em 2 dias').",
   "semanas": [
     {
       "n": 1,
       "recebida": true,
       "topicos": [
         { "disc": "DIREITO ADMINISTRATIVO", "tema": "Licitações", "dias": 2, "detalhe": "Lei nº 14.133/2021: conceito, princípios, modalidades e procedimentos licitatórios, dispensa e inexigibilidade, contratos e instrumentos auxiliares. Material revisado até 03/11/2026." },
-        { "disc": "DIREITO PROCESSUAL CIVIL", "tema": "Processo nos tribunais", "dias": 1 },
+        { "disc": "DIREITO PROCESSUAL CIVIL", "tema": "Processo nos tribunais", "dias": 1, "detalhe": "CPC/2015: precedentes judiciais e IRDR, teoria geral dos recursos, apelação, agravo, embargos infringentes e de declaração, recurso ordinário constitucional, embargos de divergência, recurso especial e extraordinário, ação rescisória." },
         { "disc": "DIREITO PROCESSUAL CIVIL", "tema": "Intervenção de terceiros", "dias": 2, "detalhe": "CPC/2015: assistência, denunciação da lide, chamamento ao processo, incidente de desconsideração da personalidade jurídica, amicus curiae, oposição e nomeação à autoria." },
-        { "disc": "DIREITO CONSTITUCIONAL", "tema": "Controle de constitucionalidade", "dias": 2 }
+        { "disc": "DIREITO CONSTITUCIONAL", "tema": "Controle de constitucionalidade", "dias": 2, "detalhe": "Sistema misto (difuso e concentrado), evolução histórica, inconstitucionalidade por ação e por omissão, vícios formal e material, momentos de controle, ADI, ADC, ADPF e ADO, modulação de efeitos." }
       ]
     },
     {
